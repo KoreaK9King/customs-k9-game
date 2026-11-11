@@ -758,7 +758,7 @@ const mr = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(rnd() * a.length)];
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 const fmtTime = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const BUILD = '20261106-0031';
+const BUILD = '20261111-2257';
 // 새 버전이 올라왔으면(휴대폰 캐시 포함) 자동으로 새로 불러온다
 window.__checkUpdate = async (quiet) => { try { if (quiet && typeof state !== 'undefined' && !['maps', 'login'].includes(state)) return; const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }); const m = (await r.text()).match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !sessionStorage.getItem('k9reload' + m[1])) { sessionStorage.setItem('k9reload' + m[1], '1'); location.replace(location.pathname + '?v=' + m[1]); } } catch { } };
 window.__checkUpdate(); document.addEventListener('visibilitychange', () => { if (!document.hidden) window.__checkUpdate(true); }); setInterval(() => window.__checkUpdate(true), 180000);
@@ -800,7 +800,7 @@ const DICT = {
     g: ['💊 Drugs found', '🔫 Guns found', '🕶 Smugglers caught', '👑 Boss caught'],
     st_open: 'Ready', st_lock: '🔒 Clear the previous map', st_lockB: '🔒 Clear maps 1–5 first', st_run: '✅ Cleared this run', st_lockH: '🔒 Clear all 6 maps', st_best: '✅ Best', st_cur: '▶ In progress · tap to return', st_diff: 'Difficulty', st_relax: '🌅 Relax map', st_hidden: '??? Hidden map',
     intro: '{map}\n\nWelcome, {dog}! Smugglers are hiding contraband here.\nHold [E] to sniff, bark [F] next to suspicious items,\nand stop smugglers with barks and bones.\nGood luck, team!',
-    rk_cols: 'Rank|ID|Reached|Time|Score', clr_title: 'cleared!', clr_time: 'Clear time', clr_bonus: 'Mission +300 · Time bonus', clr_score: 'This map / Total', clr_snack: 'Snacks',
+    rk_cols: 'Rank|ID|Maps|Time|Score', clr_title: 'cleared!', clr_time: 'Clear time', clr_bonus: 'Mission +300 · Time bonus', clr_score: 'This map / Total', clr_snack: 'Snacks',
     ts_found: 'found! Customs team on the way…', i_drug: 'Drugs', i_gun: 'Illegal gun', ts_arrest: '🚔 Smuggler arrested!', ts_boss: '👑 Boss arrested!!', ts_false: '🤔 Clean item! False alert (-10)', ts_ball: '🎾 Ball! +1 heart · speed up', ts_ms_ok: '✅ Mission success! +200 ❤️+1', ts_ms_fail: '⌛ Mission failed… next time!', ts_track: '🚨 Tracking the suspect!!',
     ms: ['🚨 Find 1 item in 30s!', '🚨 Arrest 1 smuggler in 40s!', '🎾 Grab 1 ball in 20s!', '🛡 No damage for 30s!', '⚡ 3 air jumps in 15s!'],
     b: ['Malinois', 'German Shepherd', 'Labrador Retriever', 'Beagle', 'Pointer', 'Springer Spaniel'],
@@ -831,7 +831,7 @@ const DICT = {
     g: ['💊 毒品查获', '🔫 枪支查获', '🕶 抓获走私犯', '👑 抓获头目'],
     st_open: '可挑战', st_lock: '🔒 请先通关上一张地图', st_lockH: '🔒 通关全部6张地图后开放', st_best: '✅ 最佳', st_cur: '▶ 进行中 · 点击返回', st_diff: '难度', st_relax: '🌅 休闲地图', st_hidden: '??? 隐藏地图',
     intro: '{map}\n\n欢迎你，{dog}！走私犯把违禁品藏在了这里。\n按住[E]嗅探，在可疑物品旁按[F]吠叫，\n用吠叫和骨头阻止走私犯。\n加油，团队！',
-    rk_cols: '排名|ID|到达|时间|分数', clr_title: '通关！', clr_time: '通关时间', clr_bonus: '任务 +300 · 时间奖励', clr_score: '本图 / 累计', clr_snack: '零食',
+    rk_cols: '排名|ID|地图|时间|分数', clr_title: '通关！', clr_time: '通关时间', clr_bonus: '任务 +300 · 时间奖励', clr_score: '本图 / 累计', clr_snack: '零食',
     ts_found: '已查获！海关队伍出动…', i_drug: '毒品', i_gun: '非法枪支', ts_arrest: '🚔 抓获走私犯！', ts_boss: '👑 抓获头目！！', ts_false: '🤔 干净物品！误报 (-10)', ts_ball: '🎾 捡到球！+1心 · 加速', ts_ms_ok: '✅ 任务成功！+200 ❤️+1', ts_ms_fail: '⌛ 任务失败…下次加油！', ts_track: '🚨 开始追踪嫌犯!!',
     ms: ['🚨 30秒内查获1件物品！', '🚨 40秒内抓获1名走私犯！', '🎾 20秒内捡到1个球！', '🛡 30秒内不受伤！', '⚡ 15秒内二段跳3次！'],
     b: ['马里努阿犬', '德国牧羊犬', '拉布拉多寻回犬', '比格犬', '指示犬', '史宾格犬'],
@@ -924,7 +924,7 @@ const DICT = {
     g: ['💊 Ma túy tìm thấy', '🔫 Súng tìm thấy', '🕶 Kẻ buôn lậu bị bắt', '👑 Trùm bị bắt'],
     st_open: 'Có thể chơi', st_lock: '🔒 Hãy qua bản đồ trước', st_lockH: '🔒 Qua cả 6 bản đồ để mở', st_best: '✅ Kỷ lục', st_cur: '▶ Đang chơi · chạm để quay lại', st_diff: 'Độ khó', st_relax: '🌅 Bản đồ thư giãn', st_hidden: '??? Bản đồ ẩn',
     intro: '{map}\n\nChào mừng, {dog}! Kẻ buôn lậu đã giấu hàng cấm ở đây.\nGiữ [E] để đánh hơi, bấm [F] sủa cạnh đồ khả nghi,\nvà chặn kẻ buôn lậu bằng tiếng sủa và xương.\nCố lên cả đội!',
-    rk_cols: 'Hạng|ID|Đến|Thời gian|Điểm', clr_title: 'hoàn thành!', clr_time: 'Thời gian', clr_bonus: 'Nhiệm vụ +300 · Thưởng thời gian', clr_score: 'Bản đồ này / Tổng', clr_snack: 'Bánh thưởng',
+    rk_cols: 'Hạng|ID|Bản đồ|Thời gian|Điểm', clr_title: 'hoàn thành!', clr_time: 'Thời gian', clr_bonus: 'Nhiệm vụ +300 · Thưởng thời gian', clr_score: 'Bản đồ này / Tổng', clr_snack: 'Bánh thưởng',
     ts_found: 'đã tìm thấy! Đội hải quan đang tới…', i_drug: 'Ma túy', i_gun: 'Súng trái phép', ts_arrest: '🚔 Bắt được kẻ buôn lậu!', ts_boss: '👑 Bắt được trùm!!', ts_false: '🤔 Đồ sạch! Báo sai (-10)', ts_ball: '🎾 Nhặt bóng! +1 tim · tăng tốc', ts_ms_ok: '✅ Nhiệm vụ thành công! +200 ❤️+1', ts_ms_fail: '⌛ Nhiệm vụ thất bại… lần sau nhé!', ts_track: '🚨 Bắt đầu truy đuổi nghi phạm!!',
     ms: ['🚨 Tìm 1 món trong 30 giây!', '🚨 Bắt 1 kẻ buôn lậu trong 40 giây!', '🎾 Nhặt 1 quả bóng trong 20 giây!', '🛡 Không bị thương trong 30 giây!', '⚡ Nhảy đôi 3 lần trong 15 giây!'],
     b: ['Malinois', 'Chăn cừu Đức', 'Labrador Retriever', 'Beagle', 'Pointer', 'Springer Spaniel'],
@@ -955,7 +955,7 @@ const DICT = {
     g: ['💊 麻薬摘発', '🔫 銃器摘発', '🕶 密輸犯逮捕', '👑 ボス逮捕'],
     st_open: '挑戦できる', st_lock: '🔒 前のマップをクリアしよう', st_lockH: '🔒 6マップすべてクリアで解放', st_best: '✅ ベスト', st_cur: '▶ プレイ中 · タップで戻る', st_diff: '難易度', st_relax: '🌅 のんびりマップ', st_hidden: '??? 隠しマップ',
     intro: '{map}\n\nようこそ、{dog}！密輸犯がここに禁制品を隠している。\n[E]長押しで匂いを嗅ぎ、怪しい物の横で[F]で吠えよう。\n吠え声と骨で密輸犯を止めるんだ。\n頼んだぞ、チーム！',
-    rk_cols: '順位|ID|到達|時間|スコア', clr_title: 'クリア！', clr_time: 'クリアタイム', clr_bonus: '任務 +300 · タイムボーナス', clr_score: 'このマップ / 累計', clr_snack: 'おやつ',
+    rk_cols: '順位|ID|マップ|時間|スコア', clr_title: 'クリア！', clr_time: 'クリアタイム', clr_bonus: '任務 +300 · タイムボーナス', clr_score: 'このマップ / 累計', clr_snack: 'おやつ',
     ts_found: '摘発！税関チーム出動…', i_drug: '麻薬', i_gun: '違法銃器', ts_arrest: '🚔 密輸犯を逮捕！', ts_boss: '👑 ボスを逮捕！！', ts_false: '🤔 きれいな物だ！誤報 (-10)', ts_ball: '🎾 ボールゲット！ハート+1 · スピードアップ', ts_ms_ok: '✅ ミッション成功！+200 ❤️+1', ts_ms_fail: '⌛ ミッション失敗…次がんばろう！', ts_track: '🚨 犯人追跡開始!!',
     ms: ['🚨 30秒以内に1件摘発！', '🚨 40秒以内に密輸犯を1人逮捕！', '🎾 20秒以内にボールを1個拾え！', '🛡 30秒間ノーダメージ！', '⚡ 15秒以内に二段ジャンプ3回！'],
     b: ['マリノア', 'ジャーマン・シェパード', 'ラブラドール・レトリーバー', 'ビーグル', 'ポインター', 'スプリンガー・スパニエル'],
@@ -999,7 +999,7 @@ const DICT = {
 };
 const KO = {
   st_lockB: '🔒 맵 1~5를 모두 깨면 열려요', st_run: '✅ 이번 작전 클리어', st_open: '도전 가능', st_lock: '🔒 이전 맵을 클리어하세요', st_lockH: '🔒 6개 맵을 모두 클리어하면 열려요', st_best: '✅ 최고 기록', st_cur: '▶ 진행 중 · 눌러서 돌아가기', st_diff: '난이도', st_relax: '🌅 휴식 맵', st_hidden: '??? 히든맵',
-  rk_cols: '순위|아이디|도달|시간|점수', clr_title: '통과!', clr_time: '클리어 시간', clr_bonus: '임무 완료 +300 · 시간 보너스', clr_score: '이번 맵 / 누적', clr_snack: '간식',
+  rk_cols: '순위|아이디|맵|시간|점수', clr_title: '통과!', clr_time: '클리어 시간', clr_bonus: '임무 완료 +300 · 시간 보너스', clr_score: '이번 맵 / 누적', clr_snack: '간식',
   ts_arrest: '🚔 밀수범 체포 성공!', ts_boss: '👑 밀수 조직 보스 체포!!', ts_ball: '🎾 공 획득! 체력 +1 · 6초간 스피드 업', ts_ms_ok: '✅ 돌발 미션 성공! +200점 ❤️+1', ts_ms_fail: '⌛ 돌발 미션 실패… 다음 기회에!', ts_track: '🚨 범인 추적 시작!!',
   skin: '피부색', skin_note: '피부색은 겉모습만 바뀌고 능력에는 영향이 없어요.', mode1: '👤 1인 모드 (눌러서 2인 협동 모드로)', mode2: '👥 2인 협동 모드 (P1 탐지견 · P2 핸들러)',
   err_id: '아이디는 한글·영문·숫자·_ 로 2~12자여야 해요.', err_pw: '비밀번호는 4자 이상이에요.', err_dog: '탐지견 이름은 한글·영문·숫자 1~8자로 지어주세요.', err_bad: '비밀번호가 틀렸어요. 5번 틀리면 5분간 잠겨요.', dk_ok: '알겠어요! 멍!',
@@ -7215,7 +7215,7 @@ function startLevel(i) {
   if (LEVELS[i].mega && !hiddenVip && !(team && team.size >= 5)) { toast('🏙 통합 도시는 팀 방에서만 도전할 수 있어요! 팀 방을 만들거나 참가하세요 (최대 20명 · 한 반 전체)'); showMaps(); openPanel('team'); return; }
   if (LEVELS[i].landmark) { /* 명소 순찰: 작전 점수와 따로 */ }
   else if (LEVELS[i].cow) { /* 카우존: 작전 점수와 따로 */ }
-  else if (!runActive || runCleared.has(i) || LEVELS[i].relax) { runScore = 0; runTime = 0; runStage = 0; runCleared = new Set(); totals = { items: 0, arrests: 0, mistakes: 0 }; runToken = LEVELS[i].relax ? null : startServerRun(i); dog.hp = Math.min(DIFFS[diffMode].hpMax, DIFFS[diffMode].hp + Math.ceil((UPL().heart || 0) / 2)); }
+  else if (!runActive || runCleared.has(i) || LEVELS[i].relax) { runScore = 0; runTime = 0; runStage = 0; runCleared = new Set(); totals = { items: 0, arrests: 0, mistakes: 0 }; runToken = null; dog.hp = Math.min(DIFFS[diffMode].hpMax, DIFFS[diffMode].hp + Math.ceil((UPL().heart || 0) / 2)); }
   if (!LEVELS[i].landmark && !LEVELS[i].cow) runActive = !LEVELS[i].relax;
   if (i === 5 && runCleared.size < 5) setTimeout(() => toast(t('ts_boss_rank')), 4500);
   hideAll(); loadLevel(i); intelRoll(); if (level.cow) cowReset();
@@ -7306,6 +7306,7 @@ function levelClear() {
   const timeBonus = Math.max(0, Math.round(((240 + (level.sz - 1) * 325) - levelTime) * 2));
   levelScore += 300 + timeBonus; levelScore = Math.round(levelScore * DIFFS[level.dm || 'normal'].score);
   const coinsGot = Math.max(10, Math.round(levelScore / 30 * (level.sz || 1))); wallet.coins += coinsGot; store.set(walletKey(), wallet); try { cloudSave(); } catch { }
+  if (!level.relax && !level.cow) reportMap(levelIdx, levelScore, levelTime);
   if (level.landmark) { const p0 = getProg(); if (!p0.best[levelIdx] || levelTime < p0.best[levelIdx]) p0.best[levelIdx] = Math.round(levelTime); store.set(progKey(), p0); checkBadges(); $('clrSub').textContent = level.gate ? t('qz_gate') : t('clr_lm_sub'); $('clrTitle').textContent = level.icon + ' ' + mapName(levelIdx) + ' ' + t('clr_lm_title'); $('clrStats').innerHTML = '⏱ <b>' + fmtTime(levelTime) + '</b><br>⭐ ' + t('clr_score') + ' <b>' + levelScore + '</b><br>🦴 ' + t('clr_snack') + ' +' + coinsGot + '<br><small>' + t('clr_lm_note') + '</small>'; $('clear').classList.remove('hidden'); return; }
   runScore += levelScore; runTime += levelTime;
   runCleared.add(levelIdx); runStage = runCleared.size;
@@ -7349,15 +7350,15 @@ async function reportClear(stage, stageScore, score, reached, secs) {
   if (!me) local.push({ player_id: playerId, nick: playerNick, dog: dogName, score, stage: reached, secs });
   else if (score > me.score || (score === me.score && secs < me.secs)) Object.assign(me, { score, stage: reached, secs });
   store.set('k9rank', local);
-  if (!serverOn() || !runToken) return;
+}
+// 온라인 랭킹: 모든 맵(튜토리얼·명소 포함)의 맵별 최고 점수 합계로 순위를 매긴다
+async function reportMap(map, score, secs) {
+  if (!serverOn() || !playerPw || !playerId || playerId.startsWith('guest_')) return;
   try {
-    const run = await runToken; if (!run) return;
-    const r = await rpc('clear_stage', { p_run: run, p_stage: stage, p_score: stageScore });
-    if (r.ok) setServerTitle();
-    if (!r.ok) {
-      const e = await r.json().catch(() => ({}));
-      toast(e.message === 'too_fast' ? '⏱ 너무 빨리 클리어해서 온라인 랭킹에는 반영되지 않았어요' : '📡 온라인 랭킹 반영 실패 (' + (e.message || r.status) + ')');
-    }
+    const r = await rpc('report_map', { p_id: playerId, p_pw: playerPw, p_map: map, p_score: Math.round(score), p_secs: Math.max(0, Math.round(secs)) });
+    if (r.ok) { setServerTitle(); kickRanks(); return; }
+    const e = await r.json().catch(() => ({}));
+    toast(e.message === 'too_fast' ? '⏱ 너무 빨리 클리어해서 온라인 랭킹에는 반영되지 않았어요' : '📡 온라인 랭킹 반영 실패 (' + (e.message || r.status) + ')');
   } catch { toast('📡 랭킹 서버에 연결하지 못했어요 (이 기기에는 저장됨)'); }
 }
 async function fetchRanking(max = 100) {
@@ -7370,7 +7371,7 @@ async function fetchRanking(max = 100) {
   return { list: store.get('k9rank', []).sort((a, b) => b.score - a.score || a.secs - b.secs), online: false };
 }
 function renderRanking(el, { list, online }, limit = 1e9) {
-  const rows = list.slice(0, limit).map((r, i) => `<tr class="${(r.player_id ? r.player_id === playerId : r.nick === playerNick && r.dog === dogName) ? 'me' : ''}"><td>${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td><td>${r.title ? `<small style="color:#b07a00">${esc(r.title)}</small> ` : ''}${(f => f ? `<span class="notr" title="${esc(r.country || myCountry)}">${f}</span> ` : '')(flagOf(r.country || ((r.player_id ? r.player_id === playerId : r.nick === playerNick && r.dog === dogName) ? myCountry : '')))}${r.nick ? '<span class="notr">' + esc(r.nick) + '</span>' : '핸들러'} ${r.dog ? '<small class="notr" style="color:#8a6d3b">🐕 ' + esc(r.dog) + '</small>' : ''}</td><td class="n">${r.stage}/6</td><td class="n">${fmtTime(r.secs)}</td><td class="n">${r.score}</td></tr>`).join('');
+  const rows = list.slice(0, limit).map((r, i) => `<tr class="${(r.player_id ? r.player_id === playerId : r.nick === playerNick && r.dog === dogName) ? 'me' : ''}"><td>${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td><td>${r.title ? `<small style="color:#b07a00">${esc(r.title)}</small> ` : ''}${(f => f ? `<span class="notr" title="${esc(r.country || myCountry)}">${f}</span> ` : '')(flagOf(r.country || ((r.player_id ? r.player_id === playerId : r.nick === playerNick && r.dog === dogName) ? myCountry : '')))}${r.nick ? '<span class="notr">' + esc(r.nick) + '</span>' : '핸들러'} ${r.dog ? '<small class="notr" style="color:#8a6d3b">🐕 ' + esc(r.dog) + '</small>' : ''}</td><td class="n">${r.stage}</td><td class="n">${fmtTime(r.secs)}</td><td class="n">${r.score}</td></tr>`).join('');
   el.innerHTML = list.length ? `<table class="rank"><tr>${t('rk_cols').split('|').map((h, i) => `<th${i > 1 ? ' class="n"' : ''}>${h}</th>`).join('')}</tr>${rows}</table>` : '<p style="font-size:14px;color:var(--muted)">아직 기록이 없어요. 첫 번째 주인공이 되어보세요!</p>';
   if (el.id === 'rankFull') $('rankSrv').textContent = online ? `🌐 온라인 랭킹 — 1위부터 전체 ${list.length}명` : '📱 이 기기에 저장된 기록만 표시 중 (온라인 랭킹 서버 미연결)';
 }
