@@ -3845,7 +3845,7 @@ function applyExtras(L) {
   const ex = L.extras || {};
   for (const [x, z, red] of ex.gates || []) customsGate(x, z, red);
   for (const [k, n] of ex.decor || []) { const [w, d, mk] = DECOR[k]; for (let i = 0; i < n; i++) { const p = placeFree(L.bounds, w, d, 1, L.avoid); if (p) mk(p.x, p.z); } }
-  if (L.relax) return;
+  if (L.relax || L.cow) return; // 카우존: 수색 가방 없음 (왕왕 오탐 감점 방지)
   // 은닉 물품 20종 중 무작위: 맵 대표 물품 2종 + 나머지 중 4종, 종류마다 2~3개
   const list = (ex.items && ex.items.length ? ex.items : [['backpack', 3], ['dutyBag', 2]]);
   for (const [k, n0] of list) { if (!ITEMS[k]) continue; const [w, d, mk] = ITEMS[k], n = Math.max(1, Math.round((n0 + (rnd() < .5 ? 0 : 1)) * clamp(Math.sqrt(L.w * L.d / 2640), 1, 3.2))); for (let i = 0; i < n; i++) { const p = placeFree(L.bounds, w, d, .8, L.avoid); if (p) L.search.push(mk(p.x, p.z)); } }
@@ -5992,6 +5992,7 @@ function cowField(L) {
   const BRICK = [0x8a4b3a, 0x9a5a44, 0x7a4434, 0xa86a50, 0x6e3d30], STUCCO = 0xcfc6b4, SLATE = 0x3b3f46, WIN = 0x1d2228, DOOR = 0x3a2a20, SOOT = 0x2a2622;
   // 바닥: 잿빛 땅 · 자갈 깔린 거리 · 보도
   floorPlaneW(L.w, L.d, MAT.col(0x4d4842, .97), 0, 0, .03);
+  floorPlaneW(900, 900, MAT.col(0x4d4842, .97), 0, 0, -.02); // 맵 밖도 잿빛 땅: 가장자리 너머로 빈 하늘이 보이지 않게 (안개 속으로 사라진다)
   for (const a of STREETS) { floorPlaneW(L.w, SW, MAT.col(0x55534f, .95), 0, a, .034); floorPlaneW(SW, L.d, MAT.col(0x55534f, .95), a, 0, .035); for (const sd of [-1, 1]) { floorPlaneW(L.w, 1.8, MAT.col(0x8a857a, .9), 0, a + sd * (SW / 2 + .9), .037); floorPlaneW(1.8, L.d, MAT.col(0x8a857a, .9), a + sd * (SW / 2 + .9), 0, .038); } }
   // 강변 산책로 (시작 지점) + 강둑 벽
   floorPlaneW(L.w, 14, MAT.col(0x9a948a, .9), 0, HZ - 7, .04); pb(0, 0, HZ - .6, L.w, 1.2, .8, 0x7c776e); addCol(0, HZ - .6, L.w, .8, null, { topY: 1.2 });
@@ -6113,12 +6114,19 @@ function cowify(p, boss) {
   if (boss) { p.g.scale.setScalar(1.7); const tx = textSprite('👑 젖소 대장', { h: .32, bg: 'rgba(120,10,10,.9)' }); tx.position.y = 2.7; p.g.add(tx); }
 }
 const cow = { t: 0, wave: 1, kills: 0, spawnT: 0, bossT: 0, itemT: 0, xp: 0, lvl: 0, hudT: 0, fogT: 0 };
+// 카우존 전쟁 안개: cowReset 과 날씨 갱신(applyTimeOfDay)·언어 변경 뒤에도 다시 적용한다
+function cowAtmo() { scene.fog = new THREE.Fog(0x6b6355, 24, 90); scene.background = new THREE.Color(0x6b6355); }
+// loadLevel 맨 앞에서 부른다: 카우존에 들어갈 때 하트를 기억해 두고(되돌리기는 startLevel), 쓰러지지 않고 나가거나 다시 시작해도 기록을 남긴다
+function cowLeave() {
+  if (!level || !level.cow) { cow.hp0 = dog.hp; return; }
+  if (!cow.rec && cow.t >= 1) cowRecord();
+}
 function cowReset() {
-  Object.assign(cow, { t: 0, wave: 1, kills: 0, spawnT: 1, bossT: 40, itemT: 4, xp: 0, lvl: 1, hudT: 0 });
+  Object.assign(cow, { t: 0, wave: 1, kills: 0, spawnT: 1, bossT: 40, itemT: 4, xp: 0, lvl: 1, hudT: 0, pick: 0, rec: false });
   for (const [k] of UPG) cowUp[k] = 1;
   level.dm = diffMode === 'extreme' ? 'extreme' : 'hard';
   dog.hp = Math.min(7, DIFFS[level.dm].hpMax + Math.floor((cowUp.heart || 0) / 2));
-  scene.fog = new THREE.Fog(0x6b6355, 24, 90); scene.background = new THREE.Color(0x6b6355);
+  cowAtmo();
   $('cowLv').classList.add('hidden');
 }
 function spawnCow(boss) {
@@ -6176,7 +6184,7 @@ function cowBossSkill(p, dt) {
       if (Math.random() < .5) spawnP(p.x + mr(-1, 1), mr(.5, 3), p.z + mr(-1, 1), 0, 2, 0, new THREE.Color(0x7dff6a), .6);
       S.acc = (S.acc || 0) + dt; if (S.acc > .3) { S.acc = 0; p.hp = Math.min(p.hpMax, p.hp + Math.ceil(p.hpMax * .05)); }
     } else if (S.k === 'summon') {
-      if (!S.done && S.t < .6) { S.done = true; for (let k = 0; k < 3; k++) { const c = spawnCow(false); if (c) { c.x = clamp(p.x + mr(-4, 4), level.bounds.minX + 2, level.bounds.maxX - 2); c.z = clamp(p.z + mr(-4, 4), level.bounds.minZ + 2, level.bounds.maxZ - 2); } } }
+      if (!S.done && S.t < .6) { S.done = true; const room = cowCap() - people.filter(q => q.cow && !q.arrested && !q.dead).length; for (let k = 0; k < Math.min(3, room); k++) { const c = spawnCow(false); if (c) for (let tr = 0; tr < 8; tr++) { const x = clamp(p.x + mr(-4, 4), level.bounds.minX + 2, level.bounds.maxX - 2), z = clamp(p.z + mr(-4, 4), level.bounds.minZ + 2, level.bounds.maxZ - 2); if (colliders.some(q => !q.disabled && q.topY > .5 && distToBox(x, z, q) < 1.2)) continue; c.x = x; c.z = z; break; } } }
     } else if (S.k === 'quake') {
       if (!S.ring) { S.x = dog.x; S.z = dog.z; S.ring = new THREE.Mesh(new THREE.RingGeometry(5.6, 6, 40), new THREE.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })); S.ring.rotation.x = -Math.PI / 2; S.ring.position.set(S.x, .07, S.z); world.add(S.ring); }
       S.ring.material.opacity = .4 + Math.abs(Math.sin(time * 14)) * .5;
@@ -6198,8 +6206,9 @@ function cowBossSkill(p, dt) {
 const cowAutoK = () => (auto.on && level && level.cow) ? 1.3 : 1;
 function cowInMud(x, z) { return level && level.mud && level.mud.some(m => Math.hypot(x - m.x, z - m.z) < m.r); }
 function cowDown(p) {
+  if (p.sk && p.sk.ring) { world.remove(p.sk.ring); p.sk.ring.geometry.dispose(); p.sk.ring.material.dispose(); } p.sk = null; // 지진 시전 중에 쓰러지면 빨간 고리도 치운다
   p.arrested = true; p.downT = 1; cow.kills++; SFX.hit();
-  const pts = p.cowBoss ? 500 : 60; addScore(pts); totals.arrests++;
+  const pts = p.cowBoss ? 500 : 60; addScore(pts); // 카우존 처치는 작전 통계(totals)에 넣지 않는다
   wallet.coins += p.cowBoss ? 15 : 1; store.set(walletKey(), wallet);
   floatText((p.cowBoss ? '👑 젖소 대장 처치! +' : '🐄 처치! +') + pts, p.x, 3, p.z, { h: .5, color: '#ffd54f' });
   burst(p.x, 1, p.z, [WHITE, new THREE.Color(0x1a1a1a), RED], 30, 5);
@@ -6207,7 +6216,7 @@ function cowDown(p) {
   cow.xp += Math.round((p.cowBoss ? 8 : 1) * (1 + .06 * cowUp.nose) * 10) / 10;
   { const hpMax = hpCap(), gain = p.cowBoss && cowUp.leak >= 10 ? 2 : (Math.random() < .02 * cowUp.leak ? 1 : 0);
     if (gain && dog.hp < hpMax) { dog.hp = Math.min(hpMax, dog.hp + gain); floatText('🩸 +' + gain, dog.x, dog.y + 2.4, dog.z, { h: .5, color: '#ff6b6b' }); } }
-  const need = 6 + (cow.lvl - 1) * 3; if (cow.xp >= need) { cow.xp -= need; cow.lvl++; cowLevelUp(); }
+  const need = 6 + (cow.lvl - 1) * 3; if (cow.xp >= need) { cow.xp -= need; cow.lvl++; if (state === 'cowlv') cow.pick = (cow.pick || 0) + 1; else cowLevelUp(); } // 고르는 창이 떠 있으면 다음 선택으로 미룬다
 }
 function cowLevelUp() {
   const can = UPG.filter(([k]) => cowUp[k] < COW_MAX);
@@ -6215,35 +6224,37 @@ function cowLevelUp() {
   if (!can.length) return toast('🐄 카우존 스킬을 모두 Lv20까지 올렸어요!');
   const pickUp = k => { cowUp[k] = Math.min(COW_MAX, cowUp[k] + 1);
     if (k === 'heart') { if (dog.hp < hpCap()) dog.hp++; }
-    if (cowUp[k] === 10 || cowUp[k] === 20) { floatText('✨ ' + COW_SKILL[k][0] + ' 각성 Lv' + cowUp[k] + '!', dog.x, dog.y + 3.4, dog.z, { h: .7, color: '#ffd23f' }); burst(dog.x, dog.y + 1, dog.z, [new THREE.Color(0xffd23f), WHITE], 50, 6); } $('cowLv').classList.add('hidden'); if (state === 'cowlv') state = 'play'; keys = {}; toast('⬆ ' + COW_SKILL[k][0] + ' Lv' + cowUp[k] + ' (카우존 전용)'); };
+    if (cowUp[k] === 10 || cowUp[k] === 20) { floatText('✨ ' + COW_SKILL[k][0] + ' 각성 Lv' + cowUp[k] + '!', dog.x, dog.y + 3.4, dog.z, { h: .7, color: '#ffd23f' }); burst(dog.x, dog.y + 1, dog.z, [new THREE.Color(0xffd23f), WHITE], 50, 6); } $('cowLv').classList.add('hidden'); if (state === 'cowlv') state = 'play'; keys = {}; toast('⬆ ' + COW_SKILL[k][0] + ' Lv' + cowUp[k] + ' (카우존 전용)'); if (cow.pick > 0) { cow.pick--; cowLevelUp(); } };
   if (auto.on) { pickUp(can.sort((a, b) => cowUp[a[0]] - cowUp[b[0]])[0][0]); return; } // 자동 플레이 중에는 가장 낮은 스킬을 올린다
   $('cowLvH').textContent = '⬆ 레벨 ' + cow.lvl + '! 스킬 하나를 골라 올리세요';
   $('cowLvList').innerHTML = UPG.map(([k]) => [k, ...COW_SKILL[k]]).map(([k, n, tip]) => '<button type="button" data-k="' + k + '"' + (cowUp[k] >= COW_MAX ? ' disabled' : '') + '>' + n + ' Lv' + cowUp[k] + '→' + Math.min(COW_MAX, cowUp[k] + 1) + '<small>' + tip + '</small></button>').join('');
   $('cowLvList').onclick = e => { const b = e.target.closest('button[data-k]'); if (b && !b.disabled) pickUp(b.dataset.k); };
   state = 'cowlv'; keys = {}; $('cowLv').classList.remove('hidden');
 }
+const cowCap = () => (isMobile || lowGfx) ? 24 : 40; // 동시에 살아 있는 젖소 상한 (대장 무리·소환 포함)
 function cowHud() { return '🐄 생존 ' + fmtTime(cow.t) + ' · 처치 ' + cow.kills + ' · 웨이브 ' + cow.wave + ' · Lv' + cow.lvl + ' (' + Math.floor(cow.xp) + '/' + (6 + (cow.lvl - 1) * 3) + ')'; }
 function cowTick(dt) {
   if (!level || !level.cow || state !== 'play') return;
   cow.t += dt; cow.wave = 1 + Math.floor(cow.t / 40);
-  const alive = people.filter(p => p.cow && !p.arrested && !p.dead).length, cap = (isMobile || lowGfx) ? 24 : 40;
+  const alive = people.filter(p => p.cow && !p.arrested && !p.dead).length, cap = cowCap();
   if ((cow.spawnT -= dt) <= 0) { cow.spawnT = Math.max(.5, 2.4 - cow.wave * .15); const want = Math.min(cap, 8 + cow.wave * 3); for (let k = 0, n = 1 + Math.floor(cow.wave / 3); k < n && alive + k < want; k++) spawnCow(false); }
-  if ((cow.bossT -= dt) <= 0) { cow.bossT = Math.max(22, 45 - cow.wave * 2); for (let k = 0; k < Math.min(4, 1 + Math.floor(cow.wave / 2)); k++) spawnCow(true); for (let k = 0; k < 4; k++) spawnCow(false); toastNow('👑 젖소 대장 무리가 솟아난다! (웨이브 ' + cow.wave + ')'); shake = .4; }
+  if ((cow.bossT -= dt) <= 0) { cow.bossT = Math.max(22, 45 - cow.wave * 2); const nb = Math.min(4, 1 + Math.floor(cow.wave / 2), Math.max(1, cap - alive)); for (let k = 0; k < nb; k++) spawnCow(true); for (let k = 0; k < Math.min(4, cap - alive - nb); k++) spawnCow(false); toastNow('👑 젖소 대장 무리가 솟아난다! (웨이브 ' + cow.wave + ')'); shake = .4; }
   if ((cow.itemT -= dt) <= 0) { cow.itemT = 6; const a = Math.random() * 6.283, rad = mr(5, 14); spawnHelpItem(pick2(Object.keys(HELP_KINDS).filter(k => k !== 'ball' && (k !== 'star' || Math.random() < .5))), { x: clamp(dog.x + Math.cos(a) * rad, level.bounds.minX + 2, level.bounds.maxX - 2), z: clamp(dog.z + Math.sin(a) * rad, level.bounds.minZ + 2, level.bounds.maxZ - 2) }); }
   // 불기둥 함정
   for (const v of level.vents || []) {
     v.t += dt; const ph = v.t % v.per, warn = ph > v.per - 1.2, fire = ph < .5 && v.t > 1;
     v.m.material.color.setHex(fire ? 0xff7a00 : warn ? (Math.sin(time * 20) > 0 ? 0xff2020 : 0x401010) : 0x401010);
     if (fire && Math.abs(v.x - dog.x) < 40 && Math.abs(v.z - dog.z) < 40 && Math.random() < .7) spawnP(v.x + mr(-.8, .8), .3, v.z + mr(-.8, .8), mr(-.5, .5), mr(5, 9), mr(-.5, .5), Math.random() < .5 ? RED : new THREE.Color(0xffb000), .7);
-    if (fire && Math.hypot(dog.x - v.x, dog.z - v.z) < 1.8 && dog.y < 2) { damage(); floatText('🔥 불기둥!', dog.x, dog.y + 2.2, dog.z, { h: .5, color: '#ff7a00' }); }
+    if (fire && Math.hypot(dog.x - v.x, dog.z - v.z) < 1.8 && dog.y < 2 && !(dog.hurt > 0)) { const h0 = dog.hp; damage(); if (dog.hp < h0) floatText('🔥 불기둥!', dog.x, dog.y + 2.2, dog.z, { h: .5, color: '#ff7a00' }); }
   }
   // 진흙 늪: 탐지견이 느려진다
   if (cowInMud(dog.x, dog.z)) { dog.vx *= Math.pow(.2, dt); dog.vz *= Math.pow(.2, dt); if (Math.random() < dt * 4) spawnP(dog.x, .2, dog.z, mr(-1, 1), 1, mr(-1, 1), new THREE.Color(0x3b2a1a), .4); }
   if ((cow.hudT -= dt) <= 0) { cow.hudT = .5; renderQuest(); }
 }
 function cowRecord() {
-  const best = store.get('k9cowbest', { t: 0, k: 0 }) || { t: 0, k: 0 }, nb = cow.t > best.t;
-  if (nb || cow.kills > best.k) store.set('k9cowbest', { t: Math.max(best.t, Math.round(cow.t)), k: Math.max(best.k, cow.kills) });
+  cow.rec = true; const key = 'k9cow:' + (playerId || 'guest'); // 기록은 핸들러(계정)마다 따로
+  const best = store.get(key, { t: 0, k: 0 }) || { t: 0, k: 0 }, nb = cow.t > best.t;
+  if (nb || cow.kills > best.k) store.set(key, { t: Math.max(best.t, Math.round(cow.t)), k: Math.max(best.k, cow.kills) });
   setTimeout(() => toastNow('🐄 카우존 기록: 생존 ' + fmtTime(cow.t) + ' · 처치 ' + cow.kills + (nb ? ' · 🏆 최고 기록!' : ' · 최고 ' + fmtTime(best.t))), 400);
 }
 // 실제 크기 명소를 통합 도시 구역에 넣을 때 보여 줄 핵심부 중심
@@ -7027,6 +7038,7 @@ function applyTimeOfDay(silent) {
       envAnim.push(dt => { if (skyG !== g0) return; for (const c of cls) { c.position.x += vx * dt; c.position.z += vz * dt; if (c.position.x > 180) c.position.x -= 360; if (c.position.x < -180) c.position.x += 360; if (c.position.z > 140) c.position.z -= 360; if (c.position.z < -220) c.position.z += 360; } }); } }
   scene.fog.color.set(bot);
   if (out) { const [fn, ff] = K.k === 'fog' ? [12, 70] : dark >= 1 ? [30, 130] : K.k === 'snow' ? [26, 120] : [80, 220]; scene.fog.near = fn; scene.fog.far = ff; }
+  if (level.cow) cowAtmo();
   // 밝기: 해 고도(구름 가림 포함) / 밤에는 달의 위상만큼 달빛
   level.baseI = level.baseI || { h: hemi.intensity, s: sun.intensity };
   const dayK = sstep(-6, 12, A.sunAlt), sunUp = sstep(-2, 25, A.sunAlt), moonK = A.moonAlt > 0 ? A.moonFrac * sstep(0, 15, A.moonAlt) : 0, shade = 1 - cloud * .55 - dark * .15;
@@ -7206,6 +7218,7 @@ function deZFight() {
 }
 let graceT = 0; // 맵 시작(또는 순직 뒤 다시 시작) 직후 2초 동안 범인은 공격을 시작하지 않는다
 function loadLevel(i) {
+  cowLeave();
   clearWorld();
   levelIdx = i; const def = LEVELS[i];
   const SC = def.sc ?? (def.relax ? 1 : 2.24); // 넓이 5배
@@ -7306,6 +7319,7 @@ function loadLevel(i) {
   levelTime = 0; levelScore = 0; keys = {};
   graceT = 2; if (starFx) starFx.visible = false;
   if (LM_SCENES[def.name]) try { landmarkScene(level, LM_SCENES[def.name]); } catch (e) { console.error(e); }
+  if (level.cow) cowReset(); // 처음 들어올 때·쓰러진 뒤 다시 출동·맵 다시 시작 모두 여기를 지난다
   deZFight(); renderQuest(); playMusic(def.music);
 }
 
@@ -7349,12 +7363,13 @@ function startLevel(i) {
     return;
   }
   if (LEVELS[i].mega && !hiddenVip && !(team && team.size >= 5)) { toast('🏙 통합 도시는 팀 방에서만 도전할 수 있어요! 팀 방을 만들거나 참가하세요 (최대 20명 · 한 반 전체)'); showMaps(); openPanel('team'); return; }
+  if (level && level.cow && !LEVELS[i].cow) dog.hp = cow.hp0 ?? dog.hp; // 카우존에서 받은 하트는 다른 맵으로 가져가지 않는다
   if (LEVELS[i].landmark) { /* 명소 순찰: 작전 점수와 따로 */ }
   else if (LEVELS[i].cow) { /* 카우존: 작전 점수와 따로 */ }
   else if (!runActive || runCleared.has(i) || LEVELS[i].relax) { runScore = 0; runTime = 0; runStage = 0; runCleared = new Set(); totals = { items: 0, arrests: 0, mistakes: 0 }; runToken = null; dog.hp = Math.min(DIFFS[diffMode].hpMax, DIFFS[diffMode].hp + Math.ceil((UPL().heart || 0) / 2)); }
   if (!LEVELS[i].landmark && !LEVELS[i].cow) runActive = !LEVELS[i].relax;
   if (i === 5 && runCleared.size < 5) setTimeout(() => toast(t('ts_boss_rank')), 4500);
-  hideAll(); loadLevel(i); intelRoll(); if (level.cow) cowReset();
+  hideAll(); loadLevel(i); intelRoll();
   { const on = UPG.filter(([k]) => wallet.up[k] > 0); if (on.length) setTimeout(() => toast('🪙 업그레이드 적용 중: ' + on.map(([k, n]) => n + ' Lv' + wallet.up[k]).join(' · ')), 2500); }
   $('topbar').classList.remove('hidden');
   const intro = () => showDialog(lang !== 'ko' ? LEVELS[i].relax ? t('intro_hidden').replace('{dog}', dogName) : t('intro').replace('{map}', mapName(i)).replace('{dog}', dogName) : scaleNums(LEVELS[i].intro) + (level.scaled && levelIdx < 6 ? '\n\n🗺 이번 맵은 A~D 구역까지 넓어졌어. 미니맵을 보며 구석구석 수색해!' : ''), null, LEVELS[i].who);
@@ -7375,7 +7390,7 @@ function closeDialog() {
 }
 function renderQuest() {
   if (!level) return;
-  if (level.cow) { $('qzone').textContent = '🐄 카우존 · 끝없는 전투 (클리어 없음)'; $('qtitle').textContent = '카우존'; $('qdesc').textContent = cowHud(); $('qsum').textContent = '🐄 ' + cow.kills; $('qgoals').innerHTML = ''; return; }
+  if (level.cow) { $('qzone').textContent = '🐄 카우존 · 끝없는 전투 (클리어 없음)'; $('qtitle').textContent = '카우존'; $('qdesc').textContent = cowHud(); $('qsum').textContent = '🐄 ' + cow.kills + ' · W' + cow.wave + ' · Lv' + cow.lvl + ' ' + Math.floor(cow.xp) + '/' + (6 + (cow.lvl - 1) * 3); $('qgoals').innerHTML = ''; return; }
   $('qzone').textContent = level.gate ? `${t('qz_gate')} · ${mapName(levelIdx)}` : level.landmark ? `${t('qz_lm')} · ${mapName(levelIdx)}` : level.relax ? `🌅 HIDDEN MAP · ${mapName(levelIdx)}` : `${level.icon} MAP ${levelIdx + 1}/6 · ${mapName(levelIdx)}`;
   $('qtitle').textContent = mapName(levelIdx); $('qdesc').textContent = lang === 'ko' ? scaleNums(level.short) + (level.scaled && levelIdx < 6 ? ' · 🗺 A~D 구역까지 넓어졌어요!' : '') : t('s' + levelIdx);
   $('qsum').textContent = Object.entries(level.need).map(([k, n]) => (k === 'drug' ? ITEM.drug.emoji : k === 'gun' ? ITEM.gun.emoji : k === 'boss' ? '👑' : (level.crookEmoji || '🕶')) + Math.min(lvStats[k] || 0, n) + '/' + n).join(' ');
@@ -7430,8 +7445,8 @@ function damage() {
   dog.hp--; dog.hurt = 1 + .05 * (UPL().heart || 0); lastHurt = time; shake = .4; burst(dog.x, dog.y + .8, dog.z, [RED], 25, 3);
   if (dog.hp > 0) return;
   // 순직: 같은 맵을 처음부터 다시 하지만, 흐른 시간은 계속 이어져 시간 보너스가 줄어든다
-  state = 'dead'; const carry = levelTime; if (level.cow) cowRecord();
-  totals.mistakes++;
+  state = 'dead'; const carry = level.cow ? 0 : levelTime; if (level.cow) cowRecord();
+  if (!level.cow) totals.mistakes++;
   setTimeout(() => {
     showDialog(level.cow ? '🐄 카우존에서 쓰러졌어요!\n\n생존 ' + fmtTime(cow.t) + ' · 처치 ' + cow.kills + ' · 레벨 ' + cow.lvl + '\n다음 판은 다시 Lv1부터 시작해요. 다시 도전!' : '😢 탐지견 「관세청 탐지견」이(가) 작전 중 부상으로 순직했습니다…\n\n잘못된 적발과 시민 충돌은 탐지견을 다치게 해요.\n같은 맵을 처음부터 다시 시작합니다.\n이전 맵 점수는 그대로지만, 흐른 시간은 계속 이어져요.\n\n🎾 공을 주우면 체력을 회복할 수 있어요!', () => { loadLevel(levelIdx); levelTime = carry; }, level.who);
     $('dok').textContent = '다시 출동! 멍!';
@@ -7650,7 +7665,7 @@ $('mapGrid').addEventListener('click', e => { const b = e.target.closest('.mapca
 function resumeGame() { hideAll(); pausedGame = false; state = 'play'; keys = {}; $('topbar').classList.remove('hidden'); playMusic(level.music); if (dlgCb && dog.hp <= 0) { state = 'dialog'; $('dlg').classList.remove('hidden'); } } // 순직 안내 중에 멈췄으면 그 안내로 돌아간다
 function restartLevel() {
   if (!level) return;
-  const carry = levelTime; hideAll(); pausedGame = false;
+  const carry = level.cow ? 0 : levelTime; hideAll(); pausedGame = false;
   loadLevel(levelIdx); levelTime = carry; state = 'play'; $('topbar').classList.remove('hidden'); dlgCb = null;
   toast('🔄 맵을 다시 시작했어요 (흐른 시간은 이어져요)');
 }
@@ -8089,7 +8104,7 @@ function useHelp(kind) {
 }
 function toastNow(msg) { toastQ.unshift(trK(msg)); toastT = 0; }
 function useHelp0(kind) {
-  const hpMax = Math.min(7, DIFFS[level.dm || 'normal'].hpMax || 7);
+  const hpMax = hpCap();
   // 하트가 꽉 찼을 때 누른 구급상자·하트 공은 방탄 보호막으로 바꿔 쓴다 (눌러도 아무 일 없던 문제)
   if ((kind === 'heal' || kind === 'ball') && dog.hp >= hpMax) {
     bag[kind]--; renderBag(); saveBag(); SFX.found();
@@ -8117,7 +8132,7 @@ function applyHelp0(kind) {
       else if (h.kind === 'giant') { dog.giantT = 10; floatText('🌟 슈퍼 탐지견!', dog.x, dog.y + 2.4, dog.z, { h: .65, color: '#ffd23f' }); tone(523, .12, 'square', .08); tone(659, .12, 'square', .08, 0, .12); tone(784, .2, 'square', .08, 0, .24); }
       else if (h.kind === 'auto') { dog.autoSniffT = 10; floatText('👃✨ 킁킁킁 10초!', dog.x, dog.y + 2, dog.z, { h: .55, color: '#7dff6a' }); }
       else if (h.kind === 'speed') dog.boost = 8;
-      else if (h.kind === 'heal') { dog.hp = Math.min(DIFFS[level.dm || 'normal'].hpMax, dog.hp + 1); floatText('❤️ +1', dog.x, dog.y + 2, dog.z, { h: .55, color: '#ff8a80' }); }
+      else if (h.kind === 'heal') { dog.hp = Math.min(hpCap(), dog.hp + 1); floatText('❤️ +1', dog.x, dog.y + 2, dog.z, { h: .55, color: '#ff8a80' }); }
       else if (h.kind === 'water') { dog.stamina = 100; dog.staT = 15; }
       else if (h.kind === 'whistle') { for (const p of people) if (p.villain && !p.dead && !p.arrested && Math.hypot(p.x - dog.x, p.z - dog.z) < 25) { p.stun = Math.max(p.stun, 5); p.iceT = 5; } burst(dog.x, dog.y + 1, dog.z, [new THREE.Color(0xbfe9ff), WHITE], 40, 6); tone(1568, .25, 'sine', .07); }
       else if (h.kind === 'magnet') dog.magT = 15;
@@ -8662,7 +8677,7 @@ function updateDog(dt) {
     if (d < .85) moveCircle(dog, dx / d * (.85 - d), dz / d * (.85 - d), .5, false, dog.y);
   }
 
-  for (const b of balls) { if (b.got) continue; b.m.position.y = .5 + Math.sin(time * 3 + b.x) * .15; b.m.rotation.y += dt * 3; if (Math.hypot(b.x - dog.x, b.z - dog.z) < magPull(b, b.m, 1, dt) && dog.y < 1.2) { b.got = true; ballsGot++; disposeTree(b.m); burst(b.x, .6, b.z, [new THREE.Color(0xc8e632), WHITE], 25, 3); if (dog.hp >= Math.min(7, DIFFS[level.dm || 'normal'].hpMax || 7)) { SFX.found(); dog.shield = Math.min(2, (dog.shield || 0) + 1); floatText('🛡 하트 가득 → 보호막!', dog.x, dog.y + 2.6, dog.z, { h: .55, color: '#9fd3ff' }); } else { dog.hp = Math.min(7, dog.hp + 1); dog.boost = 6; SFX.found(); toast(t('ts_ball')); } } }
+  for (const b of balls) { if (b.got) continue; b.m.position.y = .5 + Math.sin(time * 3 + b.x) * .15; b.m.rotation.y += dt * 3; if (Math.hypot(b.x - dog.x, b.z - dog.z) < magPull(b, b.m, 1, dt) && dog.y < 1.2) { b.got = true; ballsGot++; disposeTree(b.m); burst(b.x, .6, b.z, [new THREE.Color(0xc8e632), WHITE], 25, 3); if (dog.hp >= hpCap()) { SFX.found(); dog.shield = Math.min(2, (dog.shield || 0) + 1); floatText('🛡 하트 가득 → 보호막!', dog.x, dog.y + 2.6, dog.z, { h: .55, color: '#9fd3ff' }); } else { dog.hp = Math.min(hpCap(), dog.hp + 1); dog.boost = 6; SFX.found(); toast(t('ts_ball')); } } }
   if (barkQ && dog.barkCd <= 0) bark();
   barkQ = false; dog.barkCd -= dt;
 
@@ -8962,7 +8977,7 @@ function updateGuide(dt) {
   if (hot && !(T.p || T.c)._told) { (T.p || T.c)._told = true; floatText(isMobile ? '👉 지금 왕왕!' : '👉 지금 F / 클릭!', dog.x, dog.y + 2.3, dog.z, { h: .55, color: '#ffd23f' }); }
 }
 function showGoalBig() {
-  if (!level || level.relax) return; const parts = [];
+  if (!level || level.relax || level.cow) return; const parts = [];
   for (const k in level.need) { const n = level.need[k]; parts.push(k === 'drug' ? '🟡 ' + ITEM.drug.emoji + ' ' + ITEM.drug.name + ' ' + n + (lang === 'ko' ? '개 찾기' : '') : k === 'gun' ? '🔵 ' + ITEM.gun.emoji + ' ' + ITEM.gun.name + ' ' + n + (lang === 'ko' ? '개 찾기' : '') : k === 'boss' ? '👑 ' + t('g_boss') : '🔴 ' + (level.crookEmoji || '') + ' ' + (level.crook || '') + ' ' + n + (lang === 'ko' ? '명 잡기' : '')); }
   const el = $('goalBig'); el.innerHTML = '<div style="color:#f4c542">' + (lang !== 'en' ? '🎯 이번 임무' : '🎯 Mission') + '</div>' + parts.join('<br>') + '<div style="font-size:.8em;margin-top:6px;opacity:.9">' + (lang !== 'en' ? '👃 킁킁을 누르면 냄새가 숨긴 곳을 알려줘요!' : '👃 Sniff to find hidden items!') + '</div>';
   el.classList.remove('hidden'); clearTimeout(showGoalBig.t); showGoalBig.t = setTimeout(() => el.classList.add('hidden'), 4500);
@@ -9152,7 +9167,7 @@ function loop() {
   hudTick -= dt;
   if (hudTick <= 0) {
     hudTick = 1 / 30; if (mmShown()) drawMinimap(); else for (const c of hidden) { if (!c.revealed && c.ping > 0) c.ping -= 1 / 30; } stackTopHud();
-    $('stam').firstChild.style.width = dog.stamina + '%'; hudSet('hp', '❤️'.repeat(Math.max(0, dog.hp)) + '🤍'.repeat(Math.max(0, 7 - dog.hp)));
+    $('stam').firstChild.style.width = dog.stamina + '%'; hudSet('hp', '❤️'.repeat(Math.max(0, dog.hp)) + '🤍'.repeat(Math.max(0, (level ? hpCap() : 7) - dog.hp)));
     $('scent').firstChild.style.width = (scentShown * 100).toFixed(0) + '%';
     hudSet('score', '⭐ ' + (runScore + levelScore));
     hudSet('clock', '⏱ ' + fmtTime(levelTime));
