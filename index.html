@@ -1715,7 +1715,7 @@ function updateHandler(dt) {
   { const was = handler.swim; handler.swim = !!(level.swimSea && level.inside && !level.inside(handler.x, handler.z) && inSea(handler.x, handler.z)); if (handler.swim && !was) { floatText('🏊 핸들러도 첨벙!', handler.x, 1.6, handler.z, { h: .4, color: '#7fd3ff' }); for (let k = 0; k < 12; k++) spawnP(handler.x, .1, handler.z, mr(-2, 2), mr(2, 4), mr(-2, 2), WHITE, .7); } }
   handler.ry = handler.vy === 0 && handler.ry !== undefined && Math.abs(handler.y - handler.ry) < .9 ? handler.ry + (handler.y - handler.ry) * Math.min(1, dt * 9) : handler.y;
   const h = handlerM; h.g.position.set(handler.x, handler.ry + Math.abs(Math.sin(handler.phase)) * .05 * k, handler.z);
-  if (handler.y > .05) { h.legs[0].rotation.x = -.8; h.legs[1].rotation.x = .4; } h.g.rotation.y = handler.dir;
+  if (handler.y > .05) { h.legs[0].rotation.x = -.8; h.legs[1].rotation.x = .4; } h.g.rotation.set(0, handler.dir, 0);
   h.legs[0].rotation.x = Math.sin(handler.phase) * .6 * k; h.legs[1].rotation.x = -Math.sin(handler.phase) * .6 * k;
   handler.throwT -= dt; handler.boneCd -= dt;
   h.arms[1].rotation.x = handler.throwT > 0 ? -2.6 + (1 - handler.throwT / .35) * 2.2 : -.5;
@@ -1786,15 +1786,15 @@ function throwBone() {
 let shots = [];
 function fireShot(p) {
   const tx = dog.x + (dog.vx || 0) * .25, tz = dog.z + (dog.vz || 0) * .25, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz) || 1, v = p.kind === 'boss' ? 17 : 14;
-  const m = mesh(BOX(.14, .14, .5), M('bullet', () => std(0xffd54f, .3, 0, { emissive: 0xffa000, emissiveIntensity: 2 })), p.x, 1.25, p.z); m.castShadow = false; m.rotation.y = Math.atan2(dx, dz);
-  shots.push({ m, x: p.x, z: p.z, vx: dx / d * v, vz: dz / d * v, t: 1.4 });
-  tone(180, .1, 'sawtooth', .07, 60); burst(p.x + dx / d * .6, 1.3, p.z + dz / d * .6, [new THREE.Color(0xffe082)], 8, 2);
+  const m = mesh(BOX(.14, .14, .5), M('bullet', () => std(0xffd54f, .3, 0, { emissive: 0xffa000, emissiveIntensity: 2 })), p.x, (p.y || 0) + 1.25, p.z); m.castShadow = false; m.rotation.y = Math.atan2(dx, dz);
+  shots.push({ m, y: (p.y || 0) + 1.25, x: p.x, z: p.z, vx: dx / d * v, vz: dz / d * v, t: 1.4 });
+  tone(180, .1, 'sawtooth', .07, 60); burst(p.x + dx / d * .6, (p.y || 0) + 1.3, p.z + dz / d * .6, [new THREE.Color(0xffe082)], 8, 2);
 }
 function updateShots(dt) {
   for (const b of shots) {
-    b.t -= dt; b.x += b.vx * dt; b.z += b.vz * dt; b.m.position.set(b.x, 1.25, b.z);
-    if (Math.hypot(b.x - dog.x, b.z - dog.z) < .65 && dog.y < 1.4) { b.t = 0; toast(t('ts_shot')); damage(); }
-    else if (colliders.some(c => b.x > c.minX && b.x < c.maxX && b.z > c.minZ && b.z < c.maxZ && (c.topY ?? 99) > 1.2)) { b.t = 0; burst(b.x, 1.25, b.z, [new THREE.Color(0xbbbbbb)], 6, 1.5); }
+    b.t -= dt; b.x += b.vx * dt; b.z += b.vz * dt; b.m.position.set(b.x, b.y, b.z);
+    if (Math.hypot(b.x - dog.x, b.z - dog.z) < .65 && Math.abs(dog.y - b.y + 1.25) < 1.4) { b.t = 0; toast(t('ts_shot')); damage(); }
+    else if ((slopes.length && terrainH(b.x, b.z) > b.y) || colliders.some(c => b.x > c.minX && b.x < c.maxX && b.z > c.minZ && b.z < c.maxZ && (c.topY ?? 99) > b.y - .05)) { b.t = 0; burst(b.x, b.y, b.z, [new THREE.Color(0xbbbbbb)], 6, 1.5); }
   }
   shots = shots.filter(b => { if (b.t > 0) return true; world.remove(b.m); return false; });
 }
@@ -2608,14 +2608,14 @@ class Person {
     this.glow = Math.max(0, this.glow - dt);
     this.ring.visible = this.villain && (this.glow > 0 || this.kind === 'boss');
     if (this.ring.visible) this.ring.material.opacity = .5 + Math.sin(time * 8) * .3;
-    if (this.stun > 0) { this.fleeT = Math.random() < .5 ? 1.2 : 0; this.aim = 0; if (this.gun) this.gun.visible = false; this.stun -= dt; this.stars.visible = true; this.body.rotation.z = Math.sin(time * 18) * .12; this.g.position.set(this.x, 0, this.z); return; }
+    if (this.stun > 0) { this.fleeT = Math.random() < .5 ? 1.2 : 0; this.aim = this.windup = 0; if (this.gun) this.gun.visible = false; this.stun -= dt; this.stars.visible = true; this.body.rotation.z = Math.sin(time * 18) * .12; if (this.y > 0 || this.vy) { this.vy -= 22 * dt; this.y += this.vy * dt; const gh = groundAt(this.x, this.z, this.r, Math.max(0, this.y)).h; if (this.y <= gh) { this.y = gh; this.vy = 0; } } this.g.position.set(this.x, this.y, this.z); return; }
     this.stars.visible = false; this.body.rotation.z = 0;
     const dx = this.x - dog.x, dz = this.z - dog.z, d = Math.hypot(dx, dz) || .01;
     if (this.kind === 'officer') { this.dir += angDiff(this.dir, Math.atan2(-dx, -dz)) * Math.min(1, dt * 3); this.g.rotation.y = this.dir; return; }
     let vx = 0, vz = 0, sp = 0, flee = false;
     const fleeR = (this.kind === 'boss' ? 13 : 7.5) * level.diff.flee;
     let face = null;
-    if (this.villain && d < fleeR * 1.7) {
+    if (this.villain && state === 'play' && d < fleeR * 1.7) {
       flee = true;
       if (!this.alerted) { this.alerted = true; this.fighter = this.kind === 'boss' || Math.random() < (.12 + .09 * this.lv) * AK; if (!this.lvTag) { this.lvTag = textSprite('Lv' + this.lv, { h: .26, bg: ['', 'rgba(60,140,80,.9)', 'rgba(60,140,80,.9)', 'rgba(200,140,30,.92)', 'rgba(200,60,40,.92)', 'rgba(150,30,120,.92)', 'rgba(150,30,120,.92)'][this.lv] || 'rgba(150,30,120,.92)' }); this.lvTag.position.y = this.kind === 'boss' ? 3.1 : 2.4; this.g.add(this.lvTag); } floatText(this.fighter ? '😠!' : '!?', this.x, 2.6, this.z, { color: '#ff6b6b' }); if (!this.look || Math.random() < .5) this.say(pick2(LINES[this.kind === 'boss' ? 'bossFlee' : 'flee'])); }
       let ax = dx / d, az = dz / d;
@@ -2637,7 +2637,7 @@ class Person {
       if (this.aim > 0) {
         this.aim -= dt; sp = 0; vx = vz = 0; face = Math.atan2(-dx, -dz);
         if (this.aim <= 0) { this.gun.visible = false; fireShot(this); this.ammo--; if (this.ammo <= 0) floatText(t('ts_noammo'), this.x, 2.8, this.z, { h: .45, color: '#ffd54f' }); else if (this.ammo <= 2) floatText('🔫 ' + this.ammo, this.x, 2.6, this.z, { h: .35, color: '#ffd54f' }); }
-      } else if (mode !== 'flee' && mode !== 'melee' && this.gunCd <= 0 && d < 16 && !(this.windup > 0) && this.ammo > 0) {
+      } else if (mode !== 'flee' && mode !== 'melee' && this.gunCd <= 0 && d < 16 && !(this.windup > 0) && this.ammo > 0 && graceT <= 0) {
         this.aim = this.kind === 'boss' ? .45 : .78 - .05 * this.lv; this.gun.visible = true;
         this.gunCd = 1.07 / VK / AK * (this.kind === 'boss' ? mr(1.6, 2.6) : mr(3.2, 5)) / (.7 + .12 * level.diff.stars) * (1 + (level.fav || 0));
         floatText('🔫 !', this.x, 2.7, this.z, { h: .45, color: '#ff4d4d' }); tone(1200, .08, 'square', .04);
@@ -2648,11 +2648,12 @@ class Person {
         this.windup -= dt; sp = 0; vx = vz = 0;
         if (this.windup <= 0) {
           floatText('👊', this.x, 2.2, this.z, { h: .6 });
-          if (Math.hypot(this.x - dog.x, this.z - dog.z) < 2.1 && dog.y < 1.5) { moveCircle(dog, -dx / d * 1.6, -dz / d * 1.6, .5, false, dog.y); toast(this.kind === 'boss' ? '👊 보스의 공격! 조심하세요' : '👊 밀수범의 반격!'); damage(); }
+          if (Math.hypot(this.x - dog.x, this.z - dog.z) < 2.1 && Math.abs(dog.y - this.y) < 1.5) { moveCircle(dog, -dx / d * 1.6, -dz / d * 1.6, .5, false, dog.y); toast(this.kind === 'boss' ? '👊 보스의 공격! 조심하세요' : '👊 밀수범의 반격!'); damage(); }
         }
-      } else if ((mode === 'melee' || (mode === 'flee' && !this.fighter && d < 1.8 && this.escT > 0 && Math.random() < .3)) && this.atkCd <= 0 && !(this.aim > 0)) { this.windup = this.kind === 'boss' ? .5 : .72 - .05 * this.lv; this.atkCd = (this.kind === 'boss' ? 1.8 : 3.3 - .22 * this.lv) / VK / AK; floatText('😠 !', this.x, 2.6, this.z, { h: .45, color: '#ff6b6b' }); if (Math.random() < .3) this.say(pick2(['덤벼라!', '잡을 수 있으면 잡아봐!', '저리 가, 멍멍이!'])); }
+      } else if ((mode === 'melee' || (mode === 'flee' && !this.fighter && d < 1.8 && this.escT > 0 && Math.random() < .3)) && this.atkCd <= 0 && !(this.aim > 0) && graceT <= 0) { this.windup = this.kind === 'boss' ? .5 : .72 - .05 * this.lv; this.atkCd = (this.kind === 'boss' ? 1.8 : 3.3 - .22 * this.lv) / VK / AK; floatText('😠 !', this.x, 2.6, this.z, { h: .45, color: '#ff6b6b' }); if (Math.random() < .3) this.say(pick2(['덤벼라!', '잡을 수 있으면 잡아봐!', '저리 가, 멍멍이!'])); }
     } else {
-      if (d > fleeR + 4) this.alerted = false;
+      if (this.aim > 0 || this.windup > 0) { this.aim = this.windup = 0; if (this.gun) this.gun.visible = false; }
+      if (d > Math.max(fleeR + 4, fleeR * 1.7 + 3)) this.alerted = false;
       const LD = this.leader && !this.leader.dead && !this.leader.arrested ? this.leader : null; if (this.leader && !LD) { this.leader = null; this.mate = null; }
       if (LD) {
         const sa = Math.sin(LD.dir), ca = Math.cos(LD.dir), [ox, ob] = this.slot, front = LD.act === 'photo' && LD.wait > 0 && !LD.selfie;
@@ -2727,7 +2728,7 @@ class Person {
 const vehicles = [];
 class Vehicle {
   constructor(type, route, start = 0, opt = {}) {
-    this.type = type; this.opt = opt; this.route = route; this.ri = start % route.length; this.id = vehicles.length;
+    this.type = type; this.opt = opt; this.route = route; this.ri = start % route.length; this.id = Vehicle.seq = (Vehicle.seq || 0) + 1;
     [this.x, this.z] = route[this.ri];
     const nx = route[(this.ri + 1) % route.length]; this.dir = Math.atan2(nx[0] - this.x, nx[1] - this.z);
     this.speed = (type === 'yt' ? 4 : type === 'moto' ? 5.2 : type === 'truck' || type === 'car' || type === 'taxi' ? 4.6 : type === 'bus' ? 3.8 : type === 'dragon' ? 2.2 : 3) * (level.diff.vehicle || 1); this.cur = 0; this.honk = 0;
@@ -2790,19 +2791,19 @@ class Vehicle {
     burst(this.x, 1.4, this.z, [new THREE.Color(0xffd54f), new THREE.Color(0x999999)], 14, 3);
     if (this.hp > 0) { floatText(`${label} 💢 ${'■'.repeat(this.hp)}${'□'.repeat(this.hpMax - this.hp)}`, this.x, 3.4, this.z, { h: .42, color: '#ffd54f' }); return; }
     // 부서짐: 멈춰서 연기를 뿜고, 운전자는 안전하게 내린다. 잠시 뒤 새 차가 들어온다
-    this.broken = true; this.cur = 0; this.smoke = 6; shake = .4; tone(90, .4, 'sawtooth', .12, 40); noise(.35, .08, 500);
+    this.broken = true; this.cur = 0; this.smoke = 6; shake = .4; tone(90, .4, 'sawtooth', .12, 40); noise(.35, .08, 500); if (this.carry) seizeVehicle(this); // 부서진 차에서 밀수품이 드러난다
     burst(this.x, 1.2, this.z, [new THREE.Color(0xff7043), new THREE.Color(0x555555), WHITE], 50, 6);
     floatText('💥 부서졌다! 운전자는 안전하게 대피했어요', this.x, 3.6, this.z, { h: .5, color: '#ff7043' });
     this.g.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(.35); } });
     this.g.rotation.z = .12; this.g.position.y = -.15;
     const lv = level, type = this.type, route = this.route;
     setTimeout(() => { if (level !== lv) return; world.remove(this.g); const i = vehicles.indexOf(this); if (i >= 0) vehicles.splice(i, 1); }, 6000);
-    setTimeout(() => { if (level !== lv || state === 'login') return; new Vehicle(type, route, 0); }, 25000);
+    setTimeout(() => { if (level !== lv || state === 'login') return; new Vehicle(type, route, 0, this.opt); }, 25000);
   }
   update(dt) {
+    if (this.broken) { this.smoke -= dt; if (Math.random() < .3) spawnP(this.x + mr(-.5, .5), 2, this.z + mr(-.5, .5), mr(-.3, .3), mr(1, 2), mr(-.3, .3), new THREE.Color(0x444444), 1.2); return; }
     if (this.stopT > 0) { this.stopT -= dt; this.cur = 0; if (this.stopT <= 0 && this.seizeTag) { this.g.remove(this.seizeTag); this.seizeTag = null; } return; }
     if (this.carry && !this.sus && dog.y < 2.5) { const dd = this.distTo(dog.x, dog.z); if (dd < 1.6 || (dog.sniffing && dd < 5.5)) markCarrier(this); }
-    if (this.broken) { this.smoke -= dt; if (Math.random() < .3) spawnP(this.x + mr(-.5, .5), 2, this.z + mr(-.5, .5), mr(-.3, .3), mr(1, 2), mr(-.3, .3), new THREE.Color(0x444444), 1.2); return; }
     if (this.wobble > 0) { this.wobble -= dt; this.g.rotation.z = Math.sin(this.wobble * 40) * .04; } else this.g.rotation.z = 0;
     if (this.hp <= this.hpMax / 2 && Math.random() < .08) spawnP(this.x, 2.2, this.z, mr(-.2, .2), 1.2, mr(-.2, .2), new THREE.Color(0x777777), .9);
     const n = this.route.length, [tx, tz] = this.route[(this.ri + 1) % n];
@@ -2834,7 +2835,7 @@ function loadCarriers() {
   if (!cand.length || level.relax) return;
   const n = Math.min(3, Math.max(1, Math.round(cand.length / 4)));
   for (const v of cand.slice(0, n)) v.carry = level.need.gun && Math.random() < .3 ? 'gun' : 'drug';
-  setTimeout(() => { if (state === 'play' || state === 'dialog') toast('🚚 차량·지게차·오토바이에도 밀수품이 실려 있대요! 가까이서 킁킁 냄새를 맡고 왕왕 짖어 세우세요'); }, 9000);
+  { const lv = level; setTimeout(() => { if (level === lv && (state === 'play' || state === 'dialog')) toast('🚚 차량·지게차·오토바이에도 밀수품이 실려 있대요! 가까이서 킁킁 냄새를 맡고 왕왕 짖어 세우세요'); }, 9000); }
 }
 function markCarrier(v) {
   v.sus = true; v.cur *= .5;
@@ -2855,12 +2856,14 @@ function seizeVehicle(v) {
 // ================= 세관 단속반 (수갑 연행·증거물 회수) =================
 const agents = [];
 function spawnAgent(task) {
-  const tp = task.p ? { x: task.p.x, z: task.p.z } : center(task.c), b = level.bounds, a = Math.random() * Math.PI * 2;
-  const x = clamp(tp.x + Math.cos(a) * 6, b.minX, b.maxX), z = clamp(tp.z + Math.sin(a) * 6, b.minZ, b.maxZ);
-  const m = makePerson('customs'); m.g.position.set(x, slopes.length ? terrainH(x, z) : 0, z); world.add(m.g);
+  const tp = task.p ? { x: task.p.x, z: task.p.z } : center(task.c), b = level.bounds, ty = task.p ? task.p.y || 0 : 0;
+  let x = tp.x, z = tp.z;
+  for (let k = 0; k < 12; k++) { const a = Math.random() * Math.PI * 2, r = k < 9 ? 6 : 1.6; x = clamp(tp.x + Math.cos(a) * r, b.minX, b.maxX); z = clamp(tp.z + Math.sin(a) * r, b.minZ, b.maxZ); const h = floorAt(x, z); if (h !== null && Math.abs(h - ty) < .5) break; } // 용의자와 같은 층에 내린다
+  const y = groundAt(x, z, .4, ty).h;
+  const m = makePerson('customs'); m.g.position.set(x, y, z); world.add(m.g);
   const t = textSprite('🚔 세관 단속반', { h: .3, bg: 'rgba(19,51,90,.92)' }); t.position.y = 2.5; m.g.add(t);
-  burst(x, 1, z, [BLUE, WHITE], 20, 3);
-  agents.push({ m, x, z, dir: Math.atan2(tp.x - x, tp.z - z), phase: 0, task, state: 'go', t: 0 });
+  burst(x, y + 1, z, [BLUE, WHITE], 20, 3);
+  agents.push({ m, x, z, y, dir: Math.atan2(tp.x - x, tp.z - z), phase: 0, task, state: 'go', t: 0 });
 }
 function cuff(p) {
   p.stars.visible = false; p.body.rotation.z = 0; p.cuffed = true;
@@ -2897,20 +2900,21 @@ function updateAgents(dt) {
     if (sp > 0) {
       let dx = tx - A.x, dz = tz - A.z; const d = Math.hypot(dx, dz) || .01; dx /= d; dz /= d;
       if (A.sideT > 0) { A.sideT -= dt; const a = A.side * 1.4, c = Math.cos(a), sn = Math.sin(a); [dx, dz] = [dx * c - dz * sn, dx * sn + dz * c]; }
-      const ox = A.x, oz = A.z; moveCircle(A, dx * sp * dt, dz * sp * dt, .4, false); unstick(A, .4, 0);
+      const ox = A.x, oz = A.z; moveCircle(A, dx * sp * dt, dz * sp * dt, .4, false, A.y); unstick(A, .4, A.y);
       if (Math.hypot(A.x - ox, A.z - oz) < sp * dt * .3) { A.side = Math.random() < .5 ? 1 : -1; A.sideT = .8; }
       A.dir += angDiff(A.dir, Math.atan2(dx, dz)) * Math.min(1, dt * 8); A.phase += dt * sp * 3;
     }
+    { const gh = groundAt(A.x, A.z, .4, A.y).h; A.y = gh > A.y ? Math.min(gh, A.y + dt * 4) : Math.max(gh, A.y - dt * 9); } // 단속반도 층 높이를 따라 걷는다
     const k = sp > 0 ? 1 : 0, m = A.m, carrying = A.state === 'leave' && !T.p;
     m.legs[0].rotation.x = Math.sin(A.phase) * .6 * k; m.legs[1].rotation.x = -Math.sin(A.phase) * .6 * k;
     m.arms[0].rotation.x = A.state === 'act' || carrying ? -1.3 : -Math.sin(A.phase) * .5 * k;
     m.arms[1].rotation.x = A.state === 'act' || carrying ? -1.3 : Math.sin(A.phase) * .5 * k;
     m.body.rotation.x = A.state === 'act' && !T.p ? .5 : 0;
-    const ay = slopes.length ? terrainH(A.x, A.z) : 0; m.g.position.set(A.x, ay, A.z); m.g.rotation.y = A.dir;
+    const ay = A.y; m.g.position.set(A.x, ay, A.z); m.g.rotation.y = A.dir;
     if (A.state === 'leave') {
       if (T.p) {
         const p = T.p, bx = A.x - Math.sin(A.dir) * .9, bz = A.z - Math.cos(A.dir) * .9;
-        p.x = bx; p.z = bz; p.y = slopes.length ? terrainH(bx, bz) : 0; p.phase += dt * sp * 3; p.g.position.set(bx, p.y, bz); p.g.rotation.y = A.dir;
+        p.x = bx; p.z = bz; p.y = ay; p.phase += dt * sp * 3; p.g.position.set(bx, p.y, bz); p.g.rotation.y = A.dir;
         p.legs[0].rotation.x = Math.sin(p.phase) * .6; p.legs[1].rotation.x = -Math.sin(p.phase) * .6;
       } else if (A.carry) A.carry.position.set(A.x + Math.sin(A.dir) * .45, ay + 1.05, A.z + Math.cos(A.dir) * .45);
     }
@@ -3295,8 +3299,8 @@ function updateIntro(dt) {
     const k = Math.min(1, (t - 2.6) / 1);
     const dx = v.g.position.x + v.exit[0], dz = v.g.position.z + v.exit[2], dy = v.exit[1];
     dogM.g.visible = handlerM.g.visible = true;
-    dogM.g.position.set(lerp(dx, level.spawn.x, k), dy * (1 - k) + Math.sin(Math.PI * Math.min(1, k * 1.6)) * .8, lerp(dz, level.spawn.z, k)); dogM.g.rotation.y = Math.PI * .75;
-    handlerM.g.position.set(lerp(dx, level.spawn.x + 1.4, k), dy * (1 - k) + (dy ? Math.sin(Math.PI * k) * .8 : 0), lerp(dz + .5, level.spawn.z + 1.3, k)); handlerM.g.rotation.y = Math.PI * .75;
+    dogM.g.position.set(lerp(dx, level.spawn.x, k), dy * (1 - k) + Math.sin(Math.PI * Math.min(1, k * 1.6)) * .8, lerp(dz, level.spawn.z, k)); dogM.g.rotation.set(0, Math.PI * .75, 0);
+    handlerM.g.position.set(lerp(dx, level.spawn.x + 1.4, k), dy * (1 - k) + (dy ? Math.sin(Math.PI * k) * .8 : 0), lerp(dz + .5, level.spawn.z + 1.3, k)); handlerM.g.rotation.set(0, Math.PI * .75, 0);
     dogM.legs.forEach((l, i) => l.rotation.x = Math.sin(time * 16 + i) * .7);
     if (t > 2.6 && t - dt <= 2.6) floatText('멍! 출동!', dx, 2.2, dz, { h: .5 });
   }
@@ -4300,13 +4304,13 @@ function stationTrains(L, lines, { stopX = 0, span } = {}) {
       if (!S.tr) return;
       const IN = 9, DW = ln.dw || 9, OUT = 9, x0 = -ln.dir * (half + S.len), xs = stopX + ln.dir * S.len * .5, x1 = ln.dir * (half + S.len);
       let x;
-      if (S.ph === 'in') { const u = Math.min(1, S.t / IN); x = x0 + (xs - x0) * (1 - (1 - u) * (1 - u)); if (u >= 1) { S.ph = 'dwell'; S.t = 0; } }
+      if (S.ph === 'in') { const u = Math.min(1, S.t / IN); x = x0 + (xs - x0) * (1 - (1 - u) * (1 - u)); if (u >= 1) { S.ph = 'dwell'; S.t = 0; S.stop = true; } }
       else if (S.ph === 'dwell') { x = xs; if (S.t > DW) { S.ph = 'out'; S.t = 0; if (state === 'play' && Math.abs(dog.z - ln.z) < 25) tone(520, .25, 'sine', .05); } }
       else if (S.ph === 'out') { const u = Math.min(1, S.t / OUT); x = xs + (x1 - xs) * u * u; if (u >= 1) { S.ph = 'gap'; S.t = 0; world.remove(S.tr); S.tr = null; return; } }
       else return;
       S.tr.position.set(x, 0, ln.z);
       // 선로 위 탐지견은 승강장 쪽으로 밀어낸다 (안전 교육)
-      const head = x, tail = x - ln.dir * S.len; ln.ph = S.ph; ln.xa = Math.min(head, tail); ln.xb = Math.max(head, tail); if (S.ph === 'dwell' && S.t < dt * 1.5 && ln.onStop) ln.onStop(TRAINS[S.tr.userData.kind] || {});
+      const head = x, tail = x - ln.dir * S.len; ln.ph = S.ph; ln.xa = Math.min(head, tail); ln.xb = Math.max(head, tail); if (S.stop) { S.stop = false; if (ln.onStop) ln.onStop(TRAINS[S.tr.userData.kind] || {}); }
       if (dog.y < 1.2 && Math.abs(dog.z - ln.z) < 1.6 && dog.x > Math.min(head, tail) - 2 && dog.x < Math.max(head, tail) + 2) {
         dog.z = ln.z + (dog.z < ln.z ? -2.1 : 2.1); dog.y = Math.max(dog.y, 1); dog.vy = 4;
         if (!(S.warn > time)) { S.warn = time + 3; toast('🚆 위험해요! 선로에는 들어가지 않아요'); SFX.error && SFX.error(); }
@@ -6411,7 +6415,7 @@ function updateFun(dt) {
   } else {
     mission.t -= dt; const done = mission.t <= 0;
     $('mission').textContent = `${lang === 'ko' ? mission.d.text : t('ms' + MISSIONS.indexOf(mission.d))}  ⏱ ${Math.max(0, Math.ceil(mission.t))}초`;
-    if (mission.d.check(mission, done)) { addScore(200); dog.hp = Math.min(7, dog.hp + 1); ach.missions = (ach.missions || 0) + 1; toast(t('ts_ms_ok')); SFX.quest(); endMission(); }
+    if (mission.d.check(mission, done)) { addScore(200); if (dog.hp >= hpCap()) dog.shield = Math.min(2, (dog.shield || 0) + 1); else dog.hp++; ach.missions = (ach.missions || 0) + 1; toast(t('ts_ms_ok')); SFX.quest(); endMission(); }
     else if (done) { toast(t('ts_ms_fail')); endMission(); }
   }
 }
@@ -6679,8 +6683,8 @@ function crowdTick(dt) {
   const delta = Math.round(level.ambBase * (c - level.crowd)); level.crowdKey = key; level.crowd = c;
   if (!kinds.length || !delta) return;
   if (delta > 0) for (let k = 0; k < delta; k++) { const p = placeFree(level.bounds, 1, 1, .5, [...level.avoid, { x: dog.x, z: dog.z, r: 10 }]); if (p) new Person(pick(kinds), p.x, p.z); }
-  else { let n = -delta; for (let i = people.length - 1; i >= 0 && n > 0; i--) { const p = people[i]; if (p.villain || p.arrested || p.dead || p.owned || p.seated || p.crew || p.leader || !kinds.includes(p.kind) || Math.hypot(p.x - dog.x, p.z - dog.z) < 14) continue; world.remove(p.g); people.splice(i, 1); n--; } }
-  const live = people.filter(p => !p.villain && kinds.includes(p.kind)).length;
+  else { let n = -delta, left = people.filter(p => p.villain && !p.dead && !p.arrested).length - Math.max(0, (level.need.smuggler || 0) - (lvStats.smuggler || 0)) - 2; for (let i = people.length - 1; i >= 0 && n > 0 && left > 0; i--) { const p = people[i]; if (!kinds.includes(p.look || p.kind) || p.kind === 'boss' || p.alerted || p.arrested || p.dead || p.owned || p.seated || p.seller || p.performer || p.lying || p.route || p.crew || p.leader || Math.hypot(p.x - dog.x, p.z - dog.z) < 14) continue; world.remove(p.g); people.splice(i, 1); n--; left--; } } // 모두 밀수범이 된 뒤에도 겉모습(look)으로 골라 줄인다. 목표를 채울 범인은 남긴다
+  const live = people.filter(p => kinds.includes(p.look || p.kind) && !p.dead && !p.arrested).length;
   toast('🕐 ' + '일월화수목금토'[dow] + '요일 ' + h + '시 — 유동인구가 ' + (delta > 0 ? '늘어나요 ↑' : '줄어들어요 ↓') + ' (시민 ' + live + '명)');
 }
 const LANG_TZ = { ko: ['Asia/Seoul', '서울'], en: ['America/New_York', 'New York'], zh: ['Asia/Shanghai', '北京'], hi: ['Asia/Kolkata', 'दिल्ली'], ar: ['Asia/Riyadh', 'الرياض'], vi: ['Asia/Ho_Chi_Minh', 'Hà Nội'], ja: ['Asia/Tokyo', '東京'], ru: ['Europe/Moscow', 'Москва'] };
@@ -7070,12 +7074,13 @@ function deZFight() {
     if (!moved) break;
   }
 }
+let graceT = 0; // 맵 시작(또는 순직 뒤 다시 시작) 직후 2초 동안 범인은 공격을 시작하지 않는다
 function loadLevel(i) {
   clearWorld();
   levelIdx = i; const def = LEVELS[i];
   const SC = def.sc ?? (def.relax ? 1 : 2.24); // 넓이 5배
   const W = def.w * SC, D = def.d * SC;
-  level = { ...def, w: W, d: D, w0: def.w, d0: def.d, scaled: SC > 1, bounds: { minX: -W / 2 + 1, maxX: W / 2 - 1 + (def.extraEast || 0), minZ: -D / 2 + 1 - (def.extraZ || 0), maxZ: D / 2 - 1 + (def.extraZ || 0) + (def.extraS || 0) } };
+  level = { ...def, need: { ...def.need }, w: W, d: D, w0: def.w, d0: def.d, scaled: SC > 1, bounds: { minX: -W / 2 + 1, maxX: W / 2 - 1 + (def.extraEast || 0), minZ: -D / 2 + 1 - (def.extraZ || 0), maxZ: D / 2 - 1 + (def.extraZ || 0) + (def.extraS || 0) } };
   if (def.shape) { level.poly = def.shape.map(([u, v]) => [u * W / 2, v * D / 2]); level.inside = (x, z) => pip(level.poly, x, z); level.swimSea = !!(def.outside && def.outside.water); level.seaSouth = def.shape.some(p => p[1] === 1); } // 위쪽 끝까지 땅인 맵은 바다가 남쪽에만 있다
   level.fav = ({ 1: .35, 2: .30, 3: .25, 4: .20, 5: .15 })[def.diff.stars] || 0; level.diff = { ...def.diff, speed: def.diff.speed / (1 + level.fav) / 1.15, flee: def.diff.flee / (1 + level.fav) / 1.15 };
   { const Q = DIFFS[diffMode]; level.dm = diffMode; level.diff.speed *= Q.spd; level.diff.flee *= Q.spd; level.diff.bossHp = Math.max(2, Math.round(level.diff.bossHp * Q.boss)); level.diff.sniff *= Q.sniff; level.diff.vehicle = (level.diff.vehicle || 1) * Q.veh; level.fav = (1 + level.fav) * Q.gun - 1; }
@@ -7121,7 +7126,7 @@ function loadLevel(i) {
     const far = kind === 'boss' ? [{ ...spawn, r: 22 }] : level.avoid;
     const p = placeFree(level.bounds, 1, 1, .5, far); if (p) {
       const look = kind === 'smuggler' && def.diff.stars >= 3 && rnd() < .5 ? pick((def.staff || []).map(o => o.kind).concat(['worker'])) : null;
-      const per = new Person(kind, p.x, p.z, look);
+      const per = new Person(kind, p.x, p.z, look); per.disguised = !!look;
       if (kind === 'boss') { const lb = textSprite('👑 밀수 조직 보스', { h: .38, bg: 'rgba(120,20,40,.9)' }); lb.position.y = 2.75; per.g.add(lb); }
     }
   }
@@ -7147,11 +7152,11 @@ function loadLevel(i) {
   }
   { const p = placeFree(level.bounds, .8, .8, .5, level.avoid); xray = null;
     if (p) { const g = new THREE.Group(); g.position.set(p.x, .6, p.z); world.add(g); mesh(BOX(.6, .4, .3), MAT.col(0x2e86c1, .3, .4), 0, 0, 0, g); mesh(BOX(.4, .25, .02), M('xscr', () => std(0x66ffcc, .2, 0, { emissive: 0x33ffaa, emissiveIntensity: .8 })), 0, .02, .16, g); const t = textSprite('📡 X-RAY 스캐너', { h: .46 }); t.position.y = .55; g.add(t); xray = { x: p.x, z: p.z, got: false, m: g }; } }
-  clearSniffMarks(); setupCoins(); helps = []; dog.shield = 0; dog.staT = 0; dog.magT = 0; dog.noseT = 0; dog.boneT = 0; dog.autoSniffT = 0; dog.giantT = 0; dog.starT = 0; giantS = 1; dogM.g.scale.setScalar(BREEDS[dogBreed]?.scale || 1); handlerM.g.scale.setScalar(1); if (!def.relax) for (const k of Object.keys(HELP_KINDS)) for (let n = 0; n < Math.round(level.sz); n++) spawnHelpItem(k);
+  clearSniffMarks(); setupCoins(); helps = []; dog.shield = 0; dog.staT = 0; dog.magT = 0; dog.noseT = 0; dog.boneT = 0; dog.autoSniffT = 0; dog.giantT = 0; dog.starT = 0; giantS = 1; dogM.g.scale.setScalar(BREEDS[dogBreed]?.scale || 1); handlerM.g.scale.setScalar(1); if (!def.relax) for (const k of Object.keys(HELP_KINDS).filter(k => k !== 'ball')) for (let n = 0; n < Math.round(level.sz); n++) spawnHelpItem(k);
   helpT = 30; xrayT = 0; mission = null; missionCd = def.relax ? 1e9 : mr(25, 40); combo = 0; $('mission').classList.add('hidden');
   if (mp && mp.room !== i) mpLeave(); keepAwake(); if (team) team.picked = i; if (playerId) { mpJoin(); lobbyJoin(); setTimeout(lobbyTrack, 300); }
-  if (people.some(p => p.look && p.villain)) setTimeout(() => toast('⚠ 제복으로 변장한 밀수범이 있어요! 냄새로 구별하세요'), 1500);
-  applyCrime(def); setTimeout(() => { if (state === 'play' || state === 'dialog' || state === 'intro') showGoalBig(); }, 3200);
+  if (people.some(p => p.disguised)) setTimeout(() => toast('⚠ 제복으로 변장한 밀수범이 있어요! 냄새로 구별하세요'), 1500);
+  applyCrime(def); // 큰 임무 안내 창은 실제로 플레이가 시작될 때(updateDog) 띄운다
   if (!def.relax && CRIME[def.name] && false) setTimeout(() => toast(lang === 'ko' ? `🚨 이 맵의 범인: ${level.crookEmoji} ${level.crook} · 찾을 물건: ${ITEM.drug.emoji} ${ITEM.drug.name}, ${ITEM.gun.emoji} ${ITEM.gun.name}` : `🚨 Suspects here: ${level.crookEmoji} ${level.crook}`), 2600);
   // 밀수품 숨기기
   const pool = [...level.search].sort(() => rnd() - .5);
@@ -7169,6 +7174,7 @@ function loadLevel(i) {
   balls = []; for (let k = 0; k < Math.round((3 + (level.sz - 1) * 8) * DQ().balls); k++) { const p = placeFree(level.bounds, .6, .6, .4, level.avoid); if (p) balls.push({ x: p.x, z: p.z, m: ballLabel(mesh(SPH(.22, 16, 12), M('ball', () => std(0xc8e632, .5, 0, { emissive: 0x334400 })), p.x, .5, p.z)) }); }
   yaw = 0; camPos.set(spawn.x, 6, spawn.z + 9);
   levelTime = 0; levelScore = 0; keys = {};
+  graceT = 2; if (starFx) starFx.visible = false;
   if (LM_SCENES[def.name]) try { landmarkScene(level, LM_SCENES[def.name]); } catch (e) { console.error(e); }
   deZFight(); renderQuest(); playMusic(def.music);
 }
@@ -7194,7 +7200,7 @@ function seaDrugs() {
 // 안내 창의 목표 개수는 이번 판의 실제 목표(맵 크기·난이도 반영)로 바꾼다. 계단·기둥 같은 다른 숫자는 그대로 둔다
 const scaleNums = t => { if (!level || !level.need) return t; const N = level.need;
   return t.replace(/(마약|총기|무기|밀수범|범인|부하)([^\d\n.!?]{0,10}?)(\d+)(개|정|명)/g, (m, k, mid, n, u) => { const key = k === '마약' ? 'drug' : (k === '총기' || k === '무기') ? 'gun' : 'smuggler'; return N[key] != null ? k + mid + N[key] + u : m; })
-    .replace(/보스\(체력 \d+\)/g, m => level.diff && level.diff.bossHp ? `보스(체력 ${level.diff.bossHp})` : m); };
+    .replace(/보스\(체력 \d+\)/g, m => level.diff && level.diff.bossHp ? `보스(체력 ${Math.ceil(level.diff.bossHp * VK)})` : m); };
 const LOAD_TIPS = ['💥 점프를 3번 하면 공중 덤블링! 착지하면 쿵! 주변 범인을 공격해요', '👃 [E]·[킁킁]을 누르고 있으면 숨긴 물건 냄새가 길을 알려 줘요', '🪙 맵 곳곳의 코인을 모아 업그레이드 상점에서 탐지견을 키워요', '👥 팀 방은 최대 20명! 통합 도시는 한 반 20명이 모두 함께, 일반 맵은 5명씩 함께 수색해요', '🦴 뼈다귀를 던지면 도망가는 범인을 멈출 수 있어요', '❤️ 하트 공을 먹으면 체력이 회복돼요', '📞 실제로 수상한 밀수품을 보면 ☎ 125 (관세청 밀수신고센터)', '🏊 바다가 있는 맵에서는 탐지견과 핸들러가 함께 수영할 수 있어요', '🛃 해외여행에서 산 물건이 면세 한도를 넘으면 세관에 자진신고해요', '🐕 진짜 관세청 탐지견은 마약·총기 냄새를 찾도록 훈련받아요'];
 fetchWeather().then(() => { if (level && !level.wxApplied && !level.sunset) { level.wxApplied = true; applyTimeOfDay(true); } });
 setInterval(() => { const el = $('wx'); if (el) el.classList.add('hidden'); }, 700);
@@ -7290,8 +7296,11 @@ function damage() {
     $('dok').textContent = '다시 출동! 멍!';
   }, 900);
 }
+let questDirty = false; // 플레이가 아닐 때 목표가 채워지면 플레이로 돌아오는 순간 다시 확인한다
 function checkQuest() {
-  if (state !== 'play' || !level) return;
+  if (!level) return;
+  if (state !== 'play') { questDirty = true; return; }
+  questDirty = false;
   renderQuest();
   if (level.relax || level.cow) return;
   for (const k in level.need) if ((lvStats[k] || 0) < level.need[k]) return;
@@ -7302,6 +7311,7 @@ function clearStamp() {
   setTimeout(() => { st.classList.add('on'); try { tone(90, .18, 'square', .12); tone(60, .25, 'sine', .15, 0, .02); } catch { } if (navigator.vibrate) try { navigator.vibrate(40); } catch { } }, 350);
 }
 function levelClear() {
+  if (level.cleared) return; level.cleared = true; // 한 판은 한 번만 클리어된다 (맵 선택 → 돌아가기로 보상이 반복되지 않게)
   state = 'clear'; SFX.quest(); syncProfile();
   const timeBonus = Math.max(0, Math.round(((240 + (level.sz - 1) * 325) - levelTime) * 2));
   levelScore += 300 + timeBonus; levelScore = Math.round(levelScore * DIFFS[level.dm || 'normal'].score);
@@ -7313,7 +7323,7 @@ function levelClear() {
   const prog = getProg();
   prog.unlocked = Math.max(prog.unlocked, levelIdx + 1);
   if (!prog.best[levelIdx] || levelTime < prog.best[levelIdx]) prog.best[levelIdx] = Math.round(levelTime);
-  store.set(progKey(), prog); ach.cleared = Object.keys(prog.best).length; checkBadges();
+  store.set(progKey(), prog); ach.cleared = [0, 1, 2, 3, 4, 5].filter(k => prog.best[k] !== undefined).length; checkBadges();
   reportClear(levelIdx + 1, levelScore, runScore, runStage, Math.round(runTime));
   if (levelIdx === 5) return win();
   $('clrSub').textContent = `MAP ${levelIdx + 1} 클리어`;
@@ -7435,6 +7445,7 @@ function tutStart() {
 }
 function tutEnd(skipped) {
   tut.on = false; store.set('k9tut', 1); $('tut').classList.add('hidden'); tutPulse(null);
+  if (!skipped && wallet.tutPaid) { toast('🎓 튜토리얼 완료!'); return; } if (!skipped) wallet.tutPaid = 1; // 튜토리얼 보상 50코인은 계정당 한 번만
   if (!skipped) { wallet.coins += 50; store.set(walletKey(), wallet); try { cloudSave(); } catch { } toast('🎓 튜토리얼 완료! +50 코인 · 남은 목표는 왼쪽 위 임무창에서 확인해요'); }
 }
 function tutNext() {
@@ -7466,10 +7477,10 @@ function mapOrder() {
   return { lmGate, lmRest, megaI, ops, order, seq };
 }
 function showMaps(paused = false) {
-  pausedGame = paused && !!level;
+  pausedGame = paused === true && !!level && state !== 'clear' && state !== 'win';
   hideAll(); state = 'maps'; $('topbar').classList.add('hidden');
   const prog = getProg();
-  $('mapsWho').textContent = t('who_fmt').replace('{nick}', dispName()).replace('{score}', runScore) + (runActive ? t('run_fmt').replace('{n}', runCleared.size) : '') + ' · 🗺 ' + LEVELS.filter((L, i) => prog.best[i] !== undefined).length + '/' + LEVELS.length;
+  $('mapsWho').textContent = t('who_fmt').replace('{nick}', dispName()).replace('{score}', runScore) + (runActive ? t('run_fmt').replace('{n}', runCleared.size) : '') + ' · 🗺 ' + LEVELS.filter((L, i) => prog.best[i] !== undefined).length + '/' + LEVELS.filter(L => !L.cow && !L.relax).length;
   const { lmGate, lmRest, megaI, ops, order, seq } = mapOrder();
   const megaNeed = order.filter(i => i !== megaI && !LEVELS[i].relax), SEC = { [ops[0]]: ['🛃 관세 작전', ops.length + '곳 · 마지막 🏙 통합 도시는 모든 맵을 클리어하면 열려요 (팀 방 전용)'], [lmRest[0]]: ['🏯 대한민국 명소', lmRest.length + '곳 · 앞 맵을 클리어하면 하나씩 열려요'] };
   // 차례대로 열기: 바로 앞 맵을 클리어해야 열린다 (이미 클리어한 맵은 그대로 열림)
@@ -7492,11 +7503,11 @@ function showMaps(paused = false) {
   if (!pausedGame) playMusic(0);
 }
 $('mapGrid').addEventListener('click', e => { const b = e.target.closest('.mapcard'); if (!b || b.disabled) return; if (team && !team.host) { const rr = lobbyRooms.find(q => q.code === team.code); if (!rr || !rr.hostFixed) becomeHost(); } if (pausedGame && +b.dataset.i === levelIdx) resumeGame(); else startLevel(+b.dataset.i); });
-function resumeGame() { hideAll(); pausedGame = false; state = 'play'; keys = {}; $('topbar').classList.remove('hidden'); playMusic(level.music); }
+function resumeGame() { hideAll(); pausedGame = false; state = 'play'; keys = {}; $('topbar').classList.remove('hidden'); playMusic(level.music); if (dlgCb && dog.hp <= 0) { state = 'dialog'; $('dlg').classList.remove('hidden'); } } // 순직 안내 중에 멈췄으면 그 안내로 돌아간다
 function restartLevel() {
   if (!level) return;
   const carry = levelTime; hideAll(); pausedGame = false;
-  loadLevel(levelIdx); levelTime = carry; state = 'play'; $('topbar').classList.remove('hidden');
+  loadLevel(levelIdx); levelTime = carry; state = 'play'; $('topbar').classList.remove('hidden'); dlgCb = null;
   toast('🔄 맵을 다시 시작했어요 (흐른 시간은 이어져요)');
 }
 // 허브 타일 → 창 열기
@@ -7812,8 +7823,8 @@ $('btnHomeStart').onclick = async () => { pausedGame = false; await showLogin();
 $('btnLogout').onclick = showLogin;
 $('btnRankOpen').onclick = openRank;
 $('dok').onclick = closeDialog;
-$('btnNext').onclick = () => { { const { seq } = mapOrder(), p = seq.indexOf(levelIdx); if (p >= 0) { if (p + 1 < seq.length) startLevel(seq[p + 1]); else showMaps(); return; } } /* 다음 버튼은 방금 열린 다음 맵으로 */ if (level && level.landmark) { const n = levelIdx + 1 < LEVELS.length && !LEVELS[levelIdx + 1].mega ? levelIdx + 1 : LANDMARK_START; startLevel(n); return; } const n = [1, 2, 3, 4, 5].map(d => (levelIdx + d) % 5).find(k => !runCleared.has(k)); startLevel(n ?? 5); };
-$('btnToMaps').onclick = showMaps;
+$('btnNext').onclick = () => { const { seq } = mapOrder(), p = seq.indexOf(levelIdx); if (p >= 0 && p + 1 < seq.length) startLevel(seq[p + 1]); else showMaps(); }; // 순서 밖의 맵(통합 도시 등)은 맵 선택으로
+$('btnToMaps').onclick = () => showMaps();
 $('btnHidden').onclick = () => startLevel(LEVELS.findIndex(L => L.hidden));
 $('btnWinMaps').onclick = () => { runActive = false; showMaps(); };
 $('tbHome').onclick = () => { if (state === 'play' || state === 'dialog') { showMaps(true); toast('🏠 홈으로 돌아왔어요. 수고했어요!'); } };
@@ -7877,11 +7888,11 @@ const bag = {}, BAG_MAX = 9, bagCap = () => DQ().bag;
 const bagKey = () => 'k9bag:' + playerId;
 function saveBag() { if (playerId) store.set(bagKey(), { t: Date.now(), items: { ...bag } }); }
 function loadBag() { for (const k in bag) delete bag[k]; const o = playerId ? store.get(bagKey(), null) : null; for (const [k, v] of Object.entries((o && o.items) || {})) if (HELP_KINDS[k] && v > 0) bag[k] = Math.min(BAG_MAX, v | 0); renderBag(); }
-HELP_KINDS.ball = { name: '하트 공', emoji: '🎾', col: 0xc8e632 };
+HELP_KINDS.ball = { name: '하트 공', emoji: '🎾', col: 0xc8e632, msg: '🎾 하트 공! 하트 +1, 잠깐 빨라져요' };
 // 주운 아이템은 바로 쓴다. 하트가 꽉 찼을 때 주운 구급상자는 방탄 보호막으로 바로 바꿔 쓴다
 function useNow(kind) {
   const hpMax = hpCap();
-  if (kind === 'heal' && dog.hp >= hpMax) { dog.shield = Math.min(2, (dog.shield || 0) + 1); floatText('🛡 하트 가득 → 보호막!', dog.x, dog.y + 2.6, dog.z, { h: .55, color: '#9fd3ff' }); toastNow('🛡 하트가 꽉 차서 방탄 보호막으로 바꿨어요! 공격 한 번을 막아 줘요'); return; }
+  if ((kind === 'heal' || kind === 'ball') && dog.hp >= hpMax) { dog.shield = Math.min(2, (dog.shield || 0) + 1); floatText('🛡 하트 가득 → 보호막!', dog.x, dog.y + 2.6, dog.z, { h: .55, color: '#9fd3ff' }); toastNow('🛡 하트가 꽉 차서 방탄 보호막으로 바꿨어요! 공격 한 번을 막아 줘요'); return; }
   const q0 = toastQ.length; applyHelp(kind);
   if (toastQ.length > q0) { const fresh = toastQ.splice(q0); toastQ.unshift(...fresh); toastT = 0; }
   floatText(HELP_KINDS[kind].emoji + ' ' + HELP_KINDS[kind].name + '!', dog.x, dog.y + 2.6, dog.z, { h: .55, color: '#ffe08a' });
@@ -7941,6 +7952,7 @@ function applyHelp0(kind) {
       else if (h.kind === 'whistle') { for (const p of people) if (p.villain && !p.dead && !p.arrested && Math.hypot(p.x - dog.x, p.z - dog.z) < 25) { p.stun = Math.max(p.stun, 5); p.iceT = 5; } burst(dog.x, dog.y + 1, dog.z, [new THREE.Color(0xbfe9ff), WHITE], 40, 6); tone(1568, .25, 'sine', .07); }
       else if (h.kind === 'magnet') dog.magT = 15;
       else if (h.kind === 'star') { dog.starT = 5; floatText('⭐ 무적 별!', dog.x, dog.y + 2.4, dog.z, { h: .65, color: '#ffe14a' }); for (let i = 0; i < 6; i++) tone(523 * Math.pow(1.26, i % 3), .09, 'square', .07, 0, i * .09); }
+      else if (h.kind === 'ball') { dog.hp = Math.min(hpCap(), dog.hp + 1); dog.boost = 6; }
       else { dog.boneT = 20; handler.boneCd = 0; throwBone(); }
       toast(HELP_KINDS[h.kind].msg || t(HELP_KINDS[h.kind].label));
   }
@@ -8040,6 +8052,8 @@ function cheerNear(x, z, kind) {
 }
 function arrest(p) {
   guideT = 0; guideTarget = null;
+  p.aim = p.windup = 0; if (p.gun) p.gun.visible = false;
+  if (p.seller || p.performer || p.lying || p.seated) { p.x = p.g.position.x; p.z = p.g.position.z; p.seller = p.performer = p.lying = p.seated = null; p.g.rotation.set(0, p.dir || 0, 0); p.g.position.y = p.y; p.body.position.z = 0; for (const l of p.legs) l.rotation.x = 0; } // 노점상·공연자·누운 사람·앉은 승객도 체포되면 끌려간다
   p.arrested = true; p.ring.visible = false; spawnAgent({ p });
   SFX.arrest(); chiefSay(pick2(['체포 성공! 👏', '멋지다, 팀워크 최고!'])); cheerNear(p.x, p.z, 'arrest');
   const pts = (p.kind === 'boss' ? 600 : 200) * comboHit(); addScore(pts); totals.arrests++; if (p.kind === 'boss') ach.boss++; else ach.arrest++; checkBadges();
@@ -8155,6 +8169,7 @@ cvs.addEventListener('contextmenu', e => e.preventDefault());
 const mDown = {};
 cvs.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; mDown[e.button] = { x: e.clientX, y: e.clientY }; if (e.button === 1) { e.preventDefault(); keys.KeyE = true; } if (e.button === 2 && state === 'play') throwBone(); });
 cvs.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') return; const d = mDown[e.button]; delete mDown[e.button]; if (e.button === 1) keys.KeyE = false; if (e.button === 0 && d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6 && state === 'play') barkQ = true; });
+cvs.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const mid = !!(e.buttons & 4); if (mid !== !!mDown[1]) { if (mid) mDown[1] = { x: e.clientX, y: e.clientY }; else delete mDown[1]; keys.KeyE = mid; } }); // 다른 버튼을 누른 채 가운데 버튼을 떼거나 누르면 pointerup/down 대신 pointermove만 온다
 cvs.addEventListener('auxclick', e => e.preventDefault());
 addEventListener('blur', () => { keys.KeyE = false; });
 const joy = $('joy'), knob = $('knob'); let joyId = null;
@@ -8409,11 +8424,12 @@ $('tbAutoMenu').addEventListener('click', e => { e.stopPropagation(); $('autoBox
 for (const b of document.querySelectorAll('#autoList button')) b.addEventListener('click', () => $('autoBox').classList.remove('open'));
 addEventListener('keydown', e => { if (e.repeat || e.target.tagName === 'INPUT' || state !== 'play') return; if (e.code === 'KeyP') toggleAuto('play'); if (e.code === 'KeyC') toggleAuto('coin'); if (e.code === 'KeyI') toggleAuto('item'); });
 $('autoBadge').addEventListener('click', () => setAuto(false));
-setInterval(() => { if (!auto.on) return; if (state === 'howto' && !$('howto').classList.contains('hidden')) { auto.dlgT += .5; if (auto.dlgT >= 2.5) { auto.dlgT = 0; $('btnHowtoOk').click(); } } else if (state === 'dialog') { auto.dlgT += .5; if (auto.dlgT >= 2.5) { auto.dlgT = 0; closeDialog(); } } else auto.dlgT = 0; }, 500);
+setInterval(() => { if (!auto.on) return; if (state === 'howto' && !$('howto').classList.contains('hidden')) { auto.dlgT += .5; if (auto.dlgT >= 2.5) { auto.dlgT = 0; $('btnHowtoOk').click(); } } else if (state === 'dialog') { auto.dlgT += .5; if (auto.dlgT >= 2.5) { auto.dlgT = 0; closeDialog(); } } else if (state === 'intel') { auto.dlgT += .5; if (auto.dlgT >= 2.5) { auto.dlgT = 0; closeIntel(); } } else auto.dlgT = 0; }, 500);
 
 // ================= 강아지 업데이트 =================
 let scentShown = 0;
 function updateDog(dt) {
+  if (state === 'play') { graceT -= dt; if (!level.goalShown) { level.goalShown = true; showGoalBig(); } if (questDirty) checkQuest(); }
   let ix = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touchIn.x;
   let iy = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + touchIn.y;
   if (!twoP) { if (keys.ArrowLeft) yaw += dt * 2; if (keys.ArrowRight) yaw -= dt * 2; if (keys.ArrowUp) iy += 1; if (keys.ArrowDown) iy -= 1; }
@@ -8517,7 +8533,7 @@ function updateDog(dt) {
   m.head.position.y = lerp(m.head.position.y, 1.03 - sn * .2, Math.min(1, dt * 10));
   m.tail.rotation.y = Math.sin(time * (dog.speed > .5 ? 16 : 9)) * .6;
   m.tongue.visible = sprint || dog.stamina < 40;
-  const active = len > .05 || dog.sniffing || (dog.vy > .5 && !dog.autoJump);
+  const active = len > .05 || dog.sniffing || dog.barkAnim > 0 || handler.boneCd > 0 || time - lastHurt < 4 || (dog.vy > .5 && !dog.autoJump);
   dog.idleT = active ? 0 : (dog.idleT || 0) + dt;
   const IDLE = dog.swim ? SEA_IDLE : ['sit', 'ball', 'walk', 'treat', 'paw', 'spin', 'down', 'belly', 'tug', 'play', 'poop', 'frisbee', 'eat'];
   dog.idleMode = dog.idleT > 4 ? IDLE[Math.floor((dog.idleT - 4) / 7) % IDLE.length] : null;
@@ -8939,15 +8955,16 @@ function loop() {
     levelTime += dt; updateCoins(dt);
     if (intel.pending && levelTime >= intel.at && !(mp && mp.ch)) showIntel();
     crowdTick(dt);
-    if (handlerJob === 'rescue' && !level.relax) { rescueT = (rescueT || 0) + dt; if (rescueT >= 40) { rescueT = 0; if (dog.hp < 5) { dog.hp++; floatText('🚑 응급처치! ❤️+1', dog.x, dog.y + 1.8, dog.z, { h: .5, color: '#ff8a80' }); tone(660, .12, 'triangle', .07); tone(880, .15, 'triangle', .06, 0, .12); } } } mobileCull(); updateDog(dt); updateHandler(dt); updateBones(dt); updateShots(dt); updateLeak(dt); updateHelp(dt); updateAnimals(dt); updateDebris(dt); if (!level.relax) updateMp(dt); updateFun(dt); updateAgents(dt); for (const v of vehicles) v.update(dt);
+    if (handlerJob === 'rescue' && !level.relax) { rescueT = (rescueT || 0) + dt; if (rescueT >= 40) { rescueT = 0; if (dog.hp < Math.min(5, hpCap())) { dog.hp++; floatText('🚑 응급처치! ❤️+1', dog.x, dog.y + 1.8, dog.z, { h: .5, color: '#ff8a80' }); tone(660, .12, 'triangle', .07); tone(880, .15, 'triangle', .06, 0, .12); } } } mobileCull(); updateDog(dt); updateHandler(dt); updateBones(dt); updateShots(dt); updateLeak(dt); updateHelp(dt); updateAnimals(dt); updateDebris(dt); if (!level.relax) updateMp(dt); updateFun(dt); updateAgents(dt); for (const v of vehicles) v.update(dt);
     if (level.mega || isMobile || lowGfx) { megaFrame++; people.forEach((p, k) => { const far = !p.dead && !p.arrested && Math.abs(p.x - dog.x) + Math.abs(p.z - dog.z) > (isMobile ? 70 : 95); if (!p.dead && !p.arrested) p.g.visible = !far; if (!far) { p.update(dt + (p.acc || 0)); p.acc = 0; } else { p.acc = (p.acc || 0) + dt; if ((megaFrame + k) % 6 === 0) { p.update(Math.min(p.acc, .25)); p.acc = 0; } } }); }
     else for (const p of people) p.update(dt);
   } else if (state === 'intro') {
     updateIntro(dt); for (const p of people) p.update(dt);
   } else if (state === 'photo') {
+    keys = {}; touchIn.x = touchIn.y = 0; touchIn.sniff = touchIn.run = false; jumpQ = barkQ = false; // 사진 모드: 시간이 멈춘 동안 탐지견도 움직이지 않는다
     dog.idleT = photoPose; updateDog(dt); updateHandler(dt);
   } else {
-    yaw += dt * .08; dogM.tail.rotation.y = Math.sin(time * 9) * .6;
+    if (state === 'login' || state === 'win' || (state === 'maps' && !pausedGame)) yaw += dt * .08; dogM.tail.rotation.y = Math.sin(time * 9) * .6;
     if (state !== 'dialog') for (const p of people) p.update(dt);
   }
   tutTick(dt);
