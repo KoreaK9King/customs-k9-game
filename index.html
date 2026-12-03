@@ -7780,8 +7780,8 @@ function cloudTouch(k) { if (!playerPw || !serverOn() || !playerId || playerId.s
 async function cloudSave() { if (!playerPw || !serverOn() || cloudBusy || !cloudOk) return; try { await rpc('save_data', { p_id: playerId, p_pw: playerPw, p_data: cloudPack() }); } catch { } }
 async function cloudLoad(id, pw, freshDevice) {
   try {
-    const r = await rpc('load_data', { p_id: id, p_pw: pw }); if (!r.ok) return null; const txt = await r.text(), d = txt ? JSON.parse(txt) : null; if (!d || !d.v) { cloudOk = true; return false; }
-    cloudBusy = true; const fresh = freshDevice ?? !store.get('k9dog:' + id, null);
+    const r = await rpc('load_data', { p_id: id, p_pw: pw }); if (!r.ok) return null; const txt = await r.text(), d = txt ? JSON.parse(txt) : null; if (!d || !d.v) { cloudOk = true; try { localStorage.removeItem('k9miss:' + id); } catch { } return false; }
+    cloudBusy = true; const miss = store.get('k9miss:' + id, null), fresh = !!(miss && miss.f) || (freshDevice ?? !store.get('k9dog:' + id, null)); // miss: 지난번에 클라우드를 못 읽고 시작한 기기
     // 진행 기록은 합친다: 각 맵 최고 기록은 더 빠른 쪽, 열린 단계는 큰 쪽
     const lp = store.get('k9prog:' + id, { unlocked: 0, best: {} }), cp = d['k9prog:'] || { unlocked: 0, best: {} }, best = { ...cp.best };
     for (const [k, v] of Object.entries(lp.best || {})) best[k] = best[k] === undefined ? v : Math.min(best[k], v);
@@ -7792,12 +7792,12 @@ async function cloudLoad(id, pw, freshDevice) {
     if (cw || lw) { const a = lw || {}, b = cw || {}, up = { ...(a.up || {}) }; for (const [k, v] of Object.entries(b.up || {})) up[k] = Math.max(up[k] || 0, v || 0);
       const newer = (b.t || 0) > (a.t || 0) ? b : (a.t || 0) > (b.t || 0) ? a : ((b.coins || 0) > (a.coins || 0) ? b : a);
       const hi = ((b.lv || 1) > (a.lv || 1) || ((b.lv || 1) === (a.lv || 1) && (b.xp || 0) > (a.xp || 0))) ? b : a;
-      store.set('k9wallet:' + id, { ...a, ...b, coins: newer.coins || 0, up, lv: hi.lv || 1, xp: hi.xp || 0 }); }
+      store.set('k9wallet:' + id, { ...a, ...b, coins: miss && cw ? Math.max(0, (b.coins || 0) + (a.coins || 0) - (miss.c || 0)) : (newer.coins || 0), up, lv: hi.lv || 1, xp: hi.xp || 0 }); }
     const lb = store.get('k9bag:' + id, null), cb = d['k9bag:']; if (cb && (!lb || (cb.t || 0) > (lb.t || 0))) store.set('k9bag:' + id, cb);
     const la = store.get('k9ach:' + id, null), ca = d['k9ach:']; if (ca && la) { const m = { ...la, ...ca }; for (const k of ['drug', 'gun', 'arrest', 'boss', 'missions', 'comboMax', 'cleared']) m[k] = Math.max(+la[k] || 0, +ca[k] || 0); m.earned = [...new Set([...(la.earned || []), ...(ca.earned || [])])].filter(b => BADGES.some(B => B[0] === b)); store.set('k9ach:' + id, m); } else if (ca) store.set('k9ach:' + id, ca); // 업적은 항목마다 큰 값, 배지는 합친다
     // 처음 쓰는 기기라면 탐지견·핸들러·닉네임·언어도 그대로 가져온다
     if (fresh) { for (const k of ['k9dog:', 'k9hand:', 'k9nick:']) if (d[k]) store.set(k + id, d[k]); if (d.lang && d.lang !== lang && LANGS.some(L => L[0] === d.lang)) { lang = d.lang; try { localStorage.setItem('k9lang', lang); } catch { } } }
-    cloudBusy = false; cloudOk = true; return fresh;
+    cloudBusy = false; cloudOk = true; try { localStorage.removeItem('k9miss:' + id); } catch { } return fresh;
   } catch { cloudBusy = false; return null; }
 }
 function dispName() { if (playerNick && !playerNick.includes('@')) return playerNick; if (playerId && !playerId.includes('@') && !playerId.startsWith('guest_')) return playerId; return t('hd_word') === 'handler' ? 'K9' : 'K9'; }
@@ -7984,7 +7984,8 @@ async function login() {
   playerId = guest ? 'guest_' + nk : v; playerNick = nk; await checkVip(guest ? '' : v); store.set('k9nick:' + v, nk); if (!guest) store.set('k9nick:last', nk); setDog(pickBreed, dn); setHandlerLook(pickJob, pickSkin); store.set('k9hand:' + v, { job: pickJob, skin: pickSkin }); store.set('k9hand:last', { job: pickJob, skin: pickSkin }); loadAch(); loadWallet(); loadBag(); store.set('k9dog:' + v, { name: dn, breed: pickBreed }); store.set('k9dog:last', { name: dn, breed: pickBreed }); playerPw = res === 'offline' ? '' : pw; if (!guest) { const rem = $('remember').checked, others = store.get('k9ids', []).filter(x => x !== v); store.set('k9id', rem ? v : ''); store.set('k9ids', rem ? [v, ...others].slice(0, 5) : others); store.set('k9rem', rem); } store.set('k9agree', $('agree').checked); if (!guest) { store.set('k9pcons:' + v, true); pvOwner = v; } runScore = 0; runActive = false; runCleared = new Set(); runStage = 0; runTime = 0; totals = { items: 0, arrests: 0, mistakes: 0 };
   if (serverOn() && playerPw) rpc('set_profile', { p_id: v, p_pw: pw, p_nick: nk, p_dog: dn, p_consent: true }).catch(() => { });
   if (serverOn() && playerPw && myCountry) rpc('set_country', { p_id: v, p_pw: pw, p_cc: myCountry }).catch(() => { });
-  if (serverOn() && playerPw) { cloudOk = false; const fresh = await cloudLoad(v, pw, freshDevice); if (fresh === null) toast('☁ 저장된 기록을 불러오지 못했어요. 이번에는 이 기기에만 기록돼요 (다시 접속하면 다시 시도해요)'); if (fresh) { setTimeout(syncProfile, 500); const dd = store.get('k9dog:' + v, null), hh = store.get('k9hand:' + v, null); if (dd) setDog(dd.breed, dd.name); if (hh) setHandlerLook(hh.job, hh.skin); playerNick = store.get('k9nick:' + v, playerNick) || playerNick; setHandlerLabel(playerNick); applyLang(); toast('☁ 다른 기기에서 쓰던 탐지견과 기록을 불러왔어요'); } loadAch(); loadWallet(); loadBag(); cloudSave(); }
+  cloudOk = false; if (serverOn() && playerPw) { const fresh = await cloudLoad(v, pw, freshDevice); if (fresh === null) toast('☁ 저장된 기록을 불러오지 못했어요. 이번에는 이 기기에만 기록돼요 (다시 접속하면 다시 시도해요)'); if (fresh) { setTimeout(syncProfile, 500); const dd = store.get('k9dog:' + v, null), hh = store.get('k9hand:' + v, null); if (dd) setDog(dd.breed, dd.name); if (hh) setHandlerLook(hh.job, hh.skin); playerNick = store.get('k9nick:' + v, playerNick) || playerNick; setHandlerLabel(playerNick); applyLang(); toast('☁ 다른 기기에서 쓰던 탐지견과 기록을 불러왔어요'); } loadAch(); loadWallet(); loadBag(); cloudSave(); }
+  if (!guest && serverOn() && !cloudOk && !store.get('k9miss:' + v, null)) store.set('k9miss:' + v, { f: freshDevice ? 1 : 0, c: wallet.coins || 0 }); // 클라우드를 읽지 못한 채 시작한 접속: 다음 병합 때 쓸 기준 코인을 적어 둔다
   $('ppw').value = ''; if (guest) toast(t('ts_guest'));
   if (res === 'new') toast('🎉 새 아이디가 만들어졌어요! 비밀번호를 꼭 기억하세요');
   if (res === 'offline' && !guest) toast('📡 랭킹 서버에 연결하지 못해 이 기기에만 기록돼요');
@@ -8000,7 +8001,7 @@ $('btnDelMe').onclick = async () => {
   let ok = false; try { const r = await rpc('delete_me', { p_id: v, p_pw: pw }); ok = r.ok && await r.json(); } catch { }
   if (!ok) return loginErr(t('del_fail'));
   if (playerId === v) { clearTimeout(cloudT); playerPw = ''; playerId = ''; playerNick = ''; hiddenVip = false; runActive = false; runScore = 0; runCleared = new Set(); } // 지운 계정으로 더 저장하지 않게
-  try { for (const k of [...CLOUD_KEYS.map(p => p + v), 'k9pcons', 'k9pcons:' + v, 'k9nick:last', 'k9dog:last', 'k9hand:last']) localStorage.removeItem(k); if (store.get('k9id', '') === v) localStorage.removeItem('k9id'); localStorage.setItem('k9ids', JSON.stringify(store.get('k9ids', []).filter(x => x !== v))); localStorage.setItem('k9rank', JSON.stringify(store.get('k9rank', []).filter(r => r.player_id !== v))); } catch { }
+  try { for (const k of [...CLOUD_KEYS.map(p => p + v), 'k9pcons', 'k9pcons:' + v, 'k9cow:' + v, 'k9miss:' + v, 'k9nick:last', 'k9dog:last', 'k9hand:last']) localStorage.removeItem(k); if (store.get('k9id', '') === v) localStorage.removeItem('k9id'); localStorage.setItem('k9ids', JSON.stringify(store.get('k9ids', []).filter(x => x !== v))); localStorage.setItem('k9rank', JSON.stringify(store.get('k9rank', []).filter(r => r.player_id !== v))); } catch { }
   $('pid').value = ''; $('ppw').value = ''; loginErr(t('del_done')); renderRanking($('rankMini'), await fetchRanking(100));
 };
 for (const id of ['pid', 'ppw', 'dname', 'nick']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
