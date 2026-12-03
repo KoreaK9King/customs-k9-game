@@ -9013,6 +9013,7 @@ function mobileCull() {
     world.traverse(o => { if (o.isPointLight || o.isSpotLight) o.visible = false; });
     const moving = new Set([...people.map(p => p.g), ...vehicles.map(v => v.g), ...(animals || []).map(a => a.g), ...coins.map(c => c.m)]);
     for (const o of world.children) {
+      if (!o.visible) continue; // 게임이 일부러 숨긴 것(맵 밖으로 잘린 소품 등)은 거리 컬링이 다시 켜지 않게 목록에서 뺀다
       if (o.userData.noCull || moving.has(o) || (level.megaGroups && level.megaGroups.some(q => q.g === o))) continue;
       _cb.setFromObject(o); if (_cb.isEmpty()) continue; _cb.getBoundingSphere(_cs);
       if (_cs.radius < 14) cullList.push({ o, dx: _cs.center.x - o.position.x, dz: _cs.center.z - o.position.z, r: _cs.radius }); // 중심을 물체 위치 기준으로 기억 → 움직이는 놀이기구·차량도 현재 위치로 판단
