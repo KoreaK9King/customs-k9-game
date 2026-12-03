@@ -2723,6 +2723,7 @@ class Person {
     let face = null;
     if (this.villain && state === 'play' && d < fleeR * 1.7) {
       flee = true;
+      if (this.reroll) { this.reroll = false; if (this.alerted && this.kind !== 'boss') { const f0 = this.fighter; this.fighter = Math.random() < (.12 + .09 * this.lv) * AK; if (this.fighter && !f0) floatText('😠!', this.x, 2.6, this.z, { color: '#ff6b6b' }); } }
       if (!this.alerted) { this.alerted = true; this.fighter = this.kind === 'boss' || Math.random() < (.12 + .09 * this.lv) * AK; if (!this.lvTag) { this.lvTag = textSprite('Lv' + this.lv, { h: .26, bg: ['', 'rgba(60,140,80,.9)', 'rgba(60,140,80,.9)', 'rgba(200,140,30,.92)', 'rgba(200,60,40,.92)', 'rgba(150,30,120,.92)', 'rgba(150,30,120,.92)'][this.lv] || 'rgba(150,30,120,.92)' }); this.lvTag.position.y = this.kind === 'boss' ? 3.1 : 2.4; this.g.add(this.lvTag); } floatText(this.fighter ? '😠!' : '!?', this.x, 2.6, this.z, { color: '#ff6b6b' }); if (!this.look || Math.random() < .5) this.say(pick2(LINES[this.kind === 'boss' ? 'bossFlee' : 'flee'])); }
       let ax = dx / d, az = dz / d;
       this.fleeT = (this.fleeT || 0) - dt;
@@ -2758,7 +2759,8 @@ class Person {
         }
       } else if ((mode === 'melee' || (mode === 'flee' && !this.fighter && d < 1.8 && this.escT > 0 && Math.random() < .3)) && this.atkCd <= 0 && !(this.aim > 0) && graceT <= 0) { this.windup = this.kind === 'boss' ? .5 : .72 - .05 * this.lv; this.atkCd = (this.kind === 'boss' ? 1.8 : 3.3 - .22 * this.lv) / VK / AK; floatText('😠 !', this.x, 2.6, this.z, { h: .45, color: '#ff6b6b' }); if (Math.random() < .3) this.say(pick2(['덤벼라!', '잡을 수 있으면 잡아봐!', '저리 가, 멍멍이!'])); }
     } else {
-      if (this.aim > 0 || this.windup > 0) { this.aim = this.windup = 0; if (this.gun) this.gun.visible = false; }
+      if (this.aim > 0 || this.windup > 0) { if (this.aim > 0) this.gunCd = Math.min(this.gunCd, .6); if (this.windup > 0) this.atkCd = Math.min(this.atkCd, .6); this.aim = this.windup = 0; if (this.gun) this.gun.visible = false; }   // 취소된 공격은 쿨타임을 돌려준다(공격 빈도 유지)
+      if (d >= fleeR * 1.7 && d > fleeR + 4) this.reroll = true;   // 예전처럼: 멀어졌다 돌아오면 싸울지 도망칠지 다시 정한다(경고 문구는 반복하지 않음)
       if (d > Math.max(fleeR + 4, fleeR * 1.7 + 3)) this.alerted = false;
       const LD = this.leader && !this.leader.dead && !this.leader.arrested ? this.leader : null; if (this.leader && !LD) { this.leader = null; this.mate = null; }
       if (LD) {
