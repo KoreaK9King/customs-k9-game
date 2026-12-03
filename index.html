@@ -3882,8 +3882,8 @@ const LEVELS = [
       [-60, -36, -12, 12, 36, 60].forEach((cx, n) => {
         const Lz = Math.abs(cx) > 50 ? 10 : 14, cz = Math.abs(cx) > 50 ? -16 : -18;
         solid(cx, cz, 3.4, Lz, .55, MAT.metal(0x6b7378, .4));
-        const belt = mesh(BOX(1.2, .06, Lz - .4), std(0xffffff, .7, 0, { map: canvasTex('belt', 128, () => { }, [1, 8]) }), cx - 1.05, .58, cz); belts.push({ mesh: belt, speed: .3 });
-        mesh(BOX(1.2, .06, Lz - .4), belt.material, cx + 1.05, .58, cz); mesh(RBOX(1, .3, Lz - 1, .1), MAT.metal(0xb7bec3, .3), cx, .7, cz);
+        const belt = mesh(BOX(1.2, .06, Lz - .4), std(0xffffff, .7, 0, { map: canvasTex('belt', 128, () => { }, [(Lz - .4) / 1.5, 1]) }), cx - 1.05, .58, cz); belt.material.map.rotation = Math.PI / 2; belts.push({ mesh: belt, speed: .3 }); // 줄무늬가 벨트 길이(z) 방향으로 흐르도록 무늬를 90도 돌린다
+        mesh(BOX(1.2, .06, Lz - .4), belt.material, cx + 1.05, .58, cz).rotation.y = Math.PI; mesh(RBOX(1, .3, Lz - 1, .1), MAT.metal(0xb7bec3, .3), cx, .7, cz);
         for (let i = 0; i < Math.floor(Lz / 2.6); i++) mesh(RBOX(.45, .45, .7, .06), MAT.shell(pick(bagColors)), cx + (i % 2 ? 1.05 : -1.05), .85, cz - Lz / 2 + 1.4 + i * 2.6);
         bx(cx, 0, cz - Lz / 2 - .8, 2, 3.4, .5, 0x2b3a4a); sign('🧳 수취대 ' + belts0[n], cx, 4.2, cz - Lz / 2 - .8, .6);
       });
@@ -4104,7 +4104,7 @@ const LEVELS = [
       // 무대(뱃머리 쪽): 조명·스피커·LED 배경
       bx(-44, 0, 0, 9, .8, 9, 0x2c2f3a); mesh(BOX(.4, 5, 9), LMC(0x1b1d26), -48.3, 3.3, 0); const led = mesh(BOX(.1, 3.6, 8), glow(0xff4fa3, 1.2), -48.05, 3.4, 0); led.castShadow = false;
       for (const sz of [-4.2, 4.2]) { bx(-46.5, .8, sz, 1, 2, 1, 0x111111, false); mesh(BOX(1.02, .5, .5), LMC(0x333333), -46, 1.6, sz); }
-      const spots = []; for (let k = 0; k < 4; k++) { const l = mesh(BOX(.5, .5, .5), glow(0xffffff, 2), -48, 5.6, -3 + k * 2); l.castShadow = false; spots.push(l); }
+      const spots = []; for (let k = 0; k < 4; k++) { const l = mesh(BOX(.5, .5, .5), glow(0xffffff, 2).clone(), -48, 5.6, -3 + k * 2); l.castShadow = false; spots.push(l); }
       sign('🎤 선상 무대 · 크루즈 쇼', -44, 7, 0, .8, 'rgba(120,20,90,.92)');
       // 선상 파티 조명줄 · DJ 부스 · 풍선
       for (const z of [-9, 9]) lanternLine(-40, 20, z, 4.2, [0xff6f61, 0xffd54f, 0x4fc3f7, 0x7dff6a]);
@@ -4561,7 +4561,7 @@ function customsBoat(sc) {
   hullMesh(11, 3.2, 1.6, LMC(0xf5f6f4), b); const band = hullMesh(11.06, 3.26, .5, LMC(0x183c78), b); band.position.y = .25; const st = hullMesh(11.08, 3.28, .18, LMC(0xff7a1a), b); st.position.y = .85;
   mesh(BOX(2.5, 1.5, 3.6), LMC(0xf5f6f4), 0, 2.3, .6, b); mesh(BOX(2.52, .55, 3.62), LMC(0x16222e), 0, 2.6, .6, b); mesh(BOX(2.2, .25, 1.2), LMC(0xf5f6f4), 0, 3.2, 1, b);
   mesh(BOX(.12, 1.8, .12), LMC(0xdddddd), 0, 4, 1.4, b); mesh(BOX(1.2, .1, .1), LMC(0xdddddd), 0, 4.5, 1.4, b);
-  const lr = mesh(BOX(.35, .25, .35), glow(0x2060ff, 0), -.35, 3.45, .3, b), lb = mesh(BOX(.35, .25, .35), glow(0xff2020, 0), .35, 3.45, .3, b);
+  const lr = mesh(BOX(.35, .25, .35), glow(0x2060ff, 0).clone(), -.35, 3.45, .3, b), lb = mesh(BOX(.35, .25, .35), glow(0xff2020, 0).clone(), .35, 3.45, .3, b);
   mesh(BOX(.06, .6, .9), LMC(0x183c78), 1.62, 1.2, -1.5, b); mesh(BOX(.06, .6, .9), LMC(0x183c78), -1.62, 1.2, -1.5, b);
   const t = textSprite('🛥 관세청 고속감시정', { h: .42, bg: 'rgba(24,60,120,.92)' }); t.position.set(0, 5.2 * sc + .4, 0); g.add(t);
   return { g, lr, lb };
@@ -4617,7 +4617,7 @@ function seaLife(L) {
   const minZ = Math.min(...L.poly.map(p => p[1])), W2 = L.w / 2;
   // 해양경찰 경비정 2척: 앞바다를 천천히 순찰
   for (let k = 0; k < 2; k++) { const g = new THREE.Group(); world.add(g); mesh(BOX(3.2, 1.8, 12), LMC(0xf4f4f2), 0, .4, 0, g); mesh(BOX(3.22, .5, 12.02), LMC(0x1f4e8c), 0, -.2, 0, g); mesh(BOX(3.24, .35, 12.04), LMC(0xff7a1a), 0, .35, 0, g); mesh(BOX(2.4, 1.8, 4), LMC(0xf4f4f2), 0, 2.2, -1, g); mesh(BOX(2.42, .6, 4.02), LMC(0x1b2833), 0, 2.6, -1, g); mesh(BOX(.15, 2.6, .15), LMC(0xcccccc), 0, 4.2, -1.5, g);
-    const lr = mesh(BOX(.4, .3, .4), glow(0x2060ff, 0), -.4, 3.3, -1, g), lb = mesh(BOX(.4, .3, .4), glow(0xff2020, 0), .4, 3.3, -1, g); const t = textSprite('🚓 해양경찰 KOREA COAST GUARD', { h: .5, bg: 'rgba(31,78,140,.92)' }); t.position.set(0, 5.6, 0); g.add(t);
+    const lr = mesh(BOX(.4, .3, .4), glow(0x2060ff, 0).clone(), -.4, 3.3, -1, g), lb = mesh(BOX(.4, .3, .4), glow(0xff2020, 0).clone(), .4, 3.3, -1, g); const t = textSprite('🚓 해양경찰 KOREA COAST GUARD', { h: .5, bg: 'rgba(31,78,140,.92)' }); t.position.set(0, 5.6, 0); g.add(t);
     const z = minZ - 30 - k * 22, sp = (k ? -1 : 1) * 3, x0 = k * 120;
     envAnim.push(() => { const x = ((x0 + time * sp) % (W2 * 2.4) + W2 * 3.6) % (W2 * 2.4) - W2 * 1.2; g.position.set(x, -.2 + Math.sin(time * 1.2 + k) * .15, z); g.rotation.y = sp > 0 ? Math.PI / 2 : -Math.PI / 2; g.rotation.z = Math.sin(time + k) * .03; const on = Math.floor(time * 3) % 2; lr.material.emissiveIntensity = on ? 2 : 0; lb.material.emissiveIntensity = on ? 0 : 2; if (Math.random() < .3) spawnP(x - Math.sign(sp) * 6, 0, z, mr(-1, 1), 1, mr(-1, 1), WHITE, .7); }); }
   const surfer = (col) => { const g = new THREE.Group(); world.add(g); mesh(BOX(.6, .1, 2.2), LMC(col), 0, 0, 0, g); const p = makePerson('beachgoer'); p.g.scale.setScalar(.9); p.g.position.set(0, .05, 0); p.body.rotation.x = .3; p.arms[0].rotation.z = 1.2; p.arms[1].rotation.z = -1.2; g.add(p.g); return g; };
@@ -4896,7 +4896,9 @@ const LANDMARK_LIST = [
         sign('🔒 국내 최대 규모 교도소 · 반입 금지 물품 단속 중', 0, 8, HZ - 3, .9);
       }
       for (const [x, z] of [[-35, -26], [35, -26], [-35, 26], [35, 26], [0, -26]]) { bx(x, 0, z, 3, 9, 3, 0x7d7a73); mesh(BOX(4.2, 2.2, 4.2), LMC(0x5b5a55), x, 10.1, z); mesh(BOX(4.4, .3, 4.4), LMC(0x3d3c38), x, 11.3, z); const sl = mesh(BOX(.6, .4, .6), glow(0xffee88, 1.6), x, 10.4, z + 2.1); envAnim.push(() => { sl.position.x = x + Math.sin(time + z) * 1.4; }); }
-      for (let x = -37; x <= 37; x += 1.2) for (const z of [-28.6, 28.6]) mesh(new THREE.TorusGeometry(.35, .06, 4, 8), MAT.metal(0x888888), x, 6.4, z).castShadow = false;
+      // 철조망: 맵이 2.6배로 커져 옛 안쪽 담(z=±28.6) 자리엔 벽이 없다 → 실제 외벽(rail, 높이 6) 위에 두른다. 한 번에 그리도록 InstancedMesh
+      { const W2 = L.w / 2, D2 = L.d / 2, pts = []; for (let x = -W2; x <= W2; x += 1.2) pts.push([x, -D2, 0], [x, D2, 0]); for (let z = -D2 + 1.2; z < D2; z += 1.2) pts.push([-W2, z, Math.PI / 2], [W2, z, Math.PI / 2]);
+        const im = new THREE.InstancedMesh(new THREE.TorusGeometry(.35, .06, 4, 8), MAT.metal(0x888888), pts.length), o = new THREE.Object3D(); pts.forEach(([x, z, r], i) => { o.position.set(x, 6.35, z); o.rotation.y = r; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.castShadow = false; world.add(im); }
       for (const x of [-22, 22]) { building(x, -18, 16, 8, 8, 0x8a8f94, { glass: 0x2a2f36 }); for (let k = -7; k <= 7; k++) mesh(BOX(.1, 2.4, .1), MAT.metal(0x333333), x + k, 2.8, -13.9); for (let k = -7; k <= 7; k++) mesh(BOX(.1, 2.4, .1), MAT.metal(0x333333), x + k, 5.4, -13.9); sign(x < 0 ? '1수용동' : '2수용동', x, 9.4, -13.8, .6); }
       const tr = new THREE.Mesh(new THREE.RingGeometry(9, 11, 32), MAT.col(0xc45a3a, .9)); tr.rotation.x = -Math.PI / 2; tr.scale.set(1.5, 1, 1); tr.position.set(0, .02, 0); world.add(tr); floorPlane(26, 16, MAT.col(0x6f9a4a, .9), 0, 0, .015);
       for (const x of [-8, 8]) { bx(x, 0, 0, .3, 3.4, .3, 0xeeeeee); mesh(BOX(1.6, 1.1, .1), LMC(0xffffff), x + (x < 0 ? .6 : -.6), 3.3, 0).rotation.y = Math.PI / 2; mesh(new THREE.TorusGeometry(.35, .05, 4, 10), LMC(0xff6a00), x + (x < 0 ? 1 : -1), 3, 0).rotation.x = Math.PI / 2; }
@@ -4935,7 +4937,7 @@ const LANDMARK_LIST = [
       prisonIntake(L);
     } },
   { name: '서울역', fill: 'city', icon: '🚉', sc: 1, w: 160, d: 110, floor: TILE('#c9c3b6', '#a9a294', .2), obj: luggage, sky: [0x5aa8ef, 0xe2f0fb], st: 3, veh: [{ type: 'taxi', road: 'asphalt', route: [[-78, 45.5], [78, 45.5], [78, 42.5], [-78, 42.5]] }, { type: 'bus', route: [[78, 42.5], [-78, 42.5], [-78, 45.5], [78, 45.5]], start: 1 }],
-    staff: [{ kind: 'police', route: [[-30, 10], [60, 10]], wait: 2 }, { kind: 'customs', route: [[-20, -8], [50, -8]], wait: 2.5 }, { kind: 'police', route: [[-60, 36], [60, 36]], wait: 2 }],
+    staff: [{ kind: 'police', route: [[-30, 34], [60, 34]], wait: 2 }, { kind: 'customs', route: [[-78, -6], [-42, -6]], wait: 2.5 }, { kind: 'police', route: [[-60, 40], [60, 40]], wait: 2 }], // 2층 맞이방은 막힌 기단 위라 직원이 못 올라간다 → 광장·서쪽 마당을 돈다 (z=36은 가로등 줄)
     people: { civ: 6, tourist: 3, student: 2, smuggler: 3 }, items: [["coinLocker",3],["trashBin",2],["backpack",2],["golfBag",1]], who: '정기차 서울역장', short: '서울역(실제 1/2 축척)! 2층 맞이방의 승차권 발매창구·출발 안내 전광판·대합실, 타는 곳 계단과 KTX 승강장, 서울역광장·문화역서울284·서울로7017까지 순찰해요.',
     intro: '서울역이야! 유리로 된 새 역사(선상역사) 2층이 기차 타는 사람들이 모이는 맞이방이야.\n광장 계단으로 올라가면 승차권 발매창구, 출발 안내 전광판, 대합실 의자, 고객센터·유실물센터·관광안내소가 있어.\n서쪽 타는 곳 계단으로 내려가면 KTX 승강장, 북쪽 끝은 공항철도·도심공항터미널, 남쪽 끝은 롯데마트·서부역 출구야.\n광장 옆 붉은 벽돌의 옛 역사 문화역서울284와 하늘 정원 서울로7017도 살펴봐!',
     build(L) {
@@ -4950,10 +4952,10 @@ const LANDMARK_LIST = [
       bx(CX, 0, CZ, X1 - X0, F, Z1 - Z0, 0x8f979e);
       floorPlane(X1 - X0, Z1 - Z0, std(0xffffff, .3, 0, { map: TEX.tile('marble', '#ddd8cc', '#b9b2a4', 6, [(X1 - X0) / 6, (Z1 - Z0) / 6]) }), CX, CZ, F + .015);
       // 유리 외벽(광장 쪽은 출입구, 서쪽은 타는 곳 출입구를 비운다)
-      const gw = (x0, x1, z) => { const w = x1 - x0; bx((x0 + x1) / 2, F, z, w, 7, .4, 0x9fc3d8); mesh(BOX(w, .5, .6), LMC(0xe9edf0), (x0 + x1) / 2, F + 7.2, z); };
+      const gw = (x0, x1, z) => { const w = x1 - x0; bx((x0 + x1) / 2, F, z, w, 7, .4, 0x9fc3d8, true); mesh(BOX(w, .5, .6), LMC(0xe9edf0), (x0 + x1) / 2, F + 7.2, z); };
       gw(X0, -6, Z1); gw(6, 34, Z1); gw(46, X1, Z1);
       gw(X0, -3, Z0); gw(3, 37, Z0); gw(43, X1, Z0);
-      for (const x of [X0, X1]) { bx(x, F, CZ - 12, .4, 7, Z1 - Z0 - 24, 0x9fc3d8); }
+      for (const x of [X0, X1]) { bx(x, F, CZ - 12, .4, 7, Z1 - Z0 - 24, 0x9fc3d8, true); }
       // 활 모양 지붕 테두리
       for (let k = 0; k <= 20; k++) { const x = X0 + k * (X1 - X0) / 20, y = F + 8 + Math.sin(k / 20 * Math.PI) * 3; mesh(BOX(5.6, .5, 1), LMC(0xf4f4f2), x, y, Z1 + .4).castShadow = false; mesh(BOX(5.6, .5, 1), LMC(0xf4f4f2), x, y, Z0 - .4).castShadow = false; }
       sign('🚉 서울역 SEOUL STATION · KORAIL', 20, F + 13, Z1 + 1, 1.2);
@@ -4962,33 +4964,33 @@ const LANDMARK_LIST = [
       sign('⬆ 2층 맞이방 · 승차권 · 타는 곳', 0, F + 4, Z1 + 6, .6); sign('🚪 1번 출구 · 서울역광장', 40, F + 4, Z1 + 6, .55);
       // ── 2층 맞이방 내부 ──
       // 승차권 발매창구 · 자동발매기 (동쪽 유리벽 안쪽)
-      for (let x = 8; x <= 30; x += 3.2) { bx(x, F, 18.5, 2.8, 1.1, 1.2, 0xf0ede6); mesh(BOX(2.8, .9, .1), MAT.glass(), x, F + 1.6, 18); }
+      for (let x = 8; x <= 30; x += 3.2) { bx(x, F, 18.5, 2.8, 1.1, 1.2, 0xf0ede6, true); mesh(BOX(2.8, .9, .1), MAT.glass(), x, F + 1.6, 18); }
       sign('🎫 승차권 발매창구 TICKET', 19, F + 3.6, 18.5, .6);
-      for (let x = -28; x <= -12; x += 2) { bx(x, F, 19.5, 1.2, 1.8, .8, 0x2c6fb7); mesh(BOX(.8, .6, .05), glow(0x9fdcff, .6), x, F + 1.3, 19.08).castShadow = false; }
+      for (let x = -28; x <= -12; x += 2) { bx(x, F, 19.5, 1.2, 1.8, .8, 0x2c6fb7, true); mesh(BOX(.8, .6, .05), glow(0x9fdcff, .6), x, F + 1.3, 19.08).castShadow = false; }
       sign('🖥 승차권 자동발매기', -20, F + 3.2, 19.5, .5);
-      for (const [x, t, c] of [[54, '☎ 고객센터 (철도고객센터)', 0x1f4e8c], [62, '🧳 유실물센터', 0x6d4c8f], [-30, 'ℹ 관광안내소', 0x27ae60]]) { bx(x, F, 12, 6, 1.1, 2, 0xf4f4f2); mesh(BOX(6, .8, .3), LMC(c), x, F + 2.6, 13); sign(t, x, F + 3.6, 12, .5); }
+      for (const [x, t, c] of [[54, '☎ 고객센터 (철도고객센터)', 0x1f4e8c], [62, '🧳 유실물센터', 0x6d4c8f], [-30, 'ℹ 관광안내소', 0x27ae60]]) { bx(x, F, 12, 6, 1.1, 2, 0xf4f4f2, true); mesh(BOX(6, .8, .3), LMC(c), x, F + 2.6, 13); sign(t, x, F + 3.6, 12, .5); }
       // 출발 안내 전광판 + 대합실 의자
       { const b = mesh(BOX(24, 3, .4), LMC(0x111418), 20, F + 6.5, 4); for (let k = 0; k < 6; k++) mesh(BOX(22, .3, .05), glow(k % 2 ? 0xffd36b : 0x7fd3ff, .9), 20, F + 7.6 - k * .45, 4.22).castShadow = false; sign('🕒 열차 출발 안내 DEPARTURES · KTX · ITX · 무궁화', 20, F + 8.8, 4.3, .55); for (const sx of [-10, 10]) mesh(BOX(.15, 3, .15), MAT.metal(0x777777), 20 + sx, F + 9.5, 4); }
-      for (let x = 2; x <= 40; x += 6) for (const z of [-2, 1.2, 8, 11.2]) { bx(x, F, z, 4.6, .5, .7, 0x3d6fa8); mesh(BOX(4.6, .5, .12), LMC(0x3d6fa8), x, F + .75, z + (z < 5 ? -.3 : .3)); }
+      for (let x = 2; x <= 40; x += 6) for (const z of [-2, 1.2, 8, 11.2]) { bx(x, F, z, 4.6, .5, .7, 0x3d6fa8, true); mesh(BOX(4.6, .5, .12), LMC(0x3d6fa8), x, F + .75, z + (z < 5 ? -.3 : .3)); }
       sign('🪑 대합실 WAITING', 21, F + 2.4, 9.6, .45);
       // 북쪽 끝: 공항철도·도심공항터미널 연결, 3층 식당가 에스컬레이터, 매장
       sign('⬅ 공항철도 AREX · 도심공항터미널 · 1·4호선', X0 + 3, F + 5, 0, .6, 'rgba(40,90,170,.92)');
       { const e = mesh(BOX(3, .4, 10), MAT.metal(0xb7bec3, .3), -24, F + 2.2, -6); e.rotation.x = .42; addCol(-24, -6, 3.4, 9, e, { topY: 99 }); sign('⬆ 3층 식당가 · 푸드코트', -24, F + 5.6, -6, .5); }
-      for (const [x, z, t, c] of [[-14, -14, '☕ 카페', 0x6d4c2f], [14, -14, '🍞 베이커리', 0xd9a066], [-32, -12, '🏪 편의점', 0x27ae60], [48, -14, '🍔 패스트푸드', 0xc0392b], [58, -14, '💊 약국', 0x2e86c1], [66, 2, '🍼 수유실', 0xf48fb1]]) { bx(x, F, z, 7, 2.6, 3.4, 0xf4f1ea); mesh(BOX(7, .7, .2), LMC(c), x, F + 2.4, z + 1.8); sign(t, x, F + 3.4, z + 1.8, .45); }
+      for (const [x, z, t, c] of [[-14, -14, '☕ 카페', 0x6d4c2f], [14, -14, '🍞 베이커리', 0xd9a066], [-32, -12, '🏪 편의점', 0x27ae60], [48, -14, '🍔 패스트푸드', 0xc0392b], [58, -14, '💊 약국', 0x2e86c1], [66, 2, '🍼 수유실', 0xf48fb1]]) { bx(x, F, z, 7, 2.6, 3.4, 0xf4f1ea, true); mesh(BOX(7, .7, .2), LMC(c), x, F + 2.4, z + 1.8); sign(t, x, F + 3.4, z + 1.8, .45); }
       sign('➡ 롯데마트 · 서부역 출구', X1 - 3, F + 5, 0, .6, 'rgba(180,40,40,.9)');
       // 서쪽: 타는 곳(계단으로 승강장에 내려간다)
       for (const [x, t] of [[0, '🚆 타는 곳 1~8 (KTX · 경부선)'], [40, '🚆 타는 곳 9~16 (KTX · 경의선 · ITX)']]) { stepsUp(x, Z0 - 10 * .8 + .4, 5, 10, 1, .8, 0xcfc9bd, .7); sign(t, x, F + 4.2, Z0 + 1, .55, 'rgba(30,80,160,.92)'); }
       // 승강장 2면 + 선로 3개 + 지붕
       bx(17, 0, -24, 100, .9, 12, 0xb3b0a8); for (const e of [-29.75]) mesh(BOX(100, .02, .25), LMC(0xf1c40f), 17, .91, e).castShadow = false;
       bx(17, 0, -40, 100, .9, 4, 0xb3b0a8); for (const e of [-41.7, -38.3]) mesh(BOX(100, .02, .25), LMC(0xf1c40f), 17, .91, e).castShadow = false;
-      { const lnA = { z: -34, dir: -1, off: 0 }; stationTrains(L, [lnA, { z: -46, dir: 1, off: 2 }]); stationCrowd(L, lnA, { F, X0, X1, Z0, Z1 }); }
+      { const lnA = { z: -34, dir: -1, off: 0 }; if (!L.mega) { stationTrains(L, [lnA, { z: -46, dir: 1, off: 2 }]); stationCrowd(L, lnA, { F, X0, X1, Z0, Z1 }); } } // 통합 도시 구역에선 열차가 축소·이동되지 않은 원래 좌표로 달리므로 만들지 않는다
       for (let x = -28; x <= 62; x += 10) { bx(x, .9, -27, .3, 4.2, .3, 0x777777); bx(x, .9, -40, .3, 3.6, .3, 0x777777); }
       mesh(BOX(100, .3, 8), LMC(0x8a9099), 17, 5.2, -25).castShadow = false; mesh(BOX(100, .3, 5), LMC(0x8a9099), 17, 4.6, -40).castShadow = false;
       sign('KTX 승강장 PLATFORM 1·2', 0, 6.4, -28, .6, 'rgba(30,80,160,.92)'); sign('승강장 3·4', 40, 5.8, -40, .5, 'rgba(30,80,160,.92)');
       // ── 서울역광장 · 버스환승센터 · 서울로7017 ──
       floorPlaneW(160, 7, MAT.col(0x3a3d42, .95), 0, 44, .02); for (let x = -76; x <= 76; x += 8) mesh(BOX(4, .02, .2), MAT.col(0xffffff, .5), x, .04, 44);
       sign('🚌 서울역버스환승센터', -20, 4, 39.5, .55);
-      for (let x = -78; x <= 78; x += 1.2) { const p = mesh(BOX(1.25, .5, 4), LMC(0xd9d4c8), x, 7, 51); p.castShadow = false; } for (let x = -70; x <= 70; x += 14) bx(x, 0, 51, 1, 6.8, 1, 0x9aa3ab);
+      for (let x = -78; x <= 78; x += 1.2) { const p = mesh(BOX(1.25, .5, 4), LMC(0xd9d4c8), x, 7, 51); p.castShadow = false; } for (let x = -70; x <= 70; x += 14) for (const px of x ? [x] : [-3.2, 3.2]) bx(px, 0, 51, 1, 6.8, 1, 0x9aa3ab); // x=0 기둥은 시작 지점 정리에 지워지므로 양옆으로 비켜 세운다
       for (let x = -76; x <= 76; x += 5) { mesh(new THREE.CylinderGeometry(.7, .6, .8, 10), LMC(0xf4f4f2), x, 7.6, 51 + (x % 10 ? 1.2 : -1.2)); mesh(BOX(1, 1, 1), LMC(0x4f9a4a), x, 8.4, 51 + (x % 10 ? 1.2 : -1.2)); }
       sign('🌳 서울로7017 (하늘 정원 보행길)', 30, 10, 51, .65);
       statue(-40, 30, 0x5a5a5a, false, 3); sign('강우규 의사 동상', -40, 6.5, 32, .5);
@@ -5094,13 +5096,15 @@ const LANDMARK_LIST = [
       sign('비즈니스 PRESTIGE 2-2-2', 0, 3.3, -26.5, .45, 'rgba(110,30,60,.92)'); sign('일반석 ECONOMY 3-4-3', 0, 3.3, -14.6, .42);
       // 일반석 2-4-2, 비상구 줄은 비워 둔다
       for (let z = -12.4; z <= 27; z += 1.65) { if (Math.abs(z - 4.1) < .9) continue; for (const x of ECO) { seatBlock(x, z, 0x2f4f7f, Math.PI); L.seatSpots.push([x, z, 'eco']); mesh(BOX(.4, .26, .05), glow(0x6fb7ff, .5), x, 1.35, z - .42).castShadow = false; } }
+      // 좌석이 전부 수색 지점이면 통로 어디서 짖어도 오탐이 되고 자동 플레이도 멈춘다 → 창가 좌석만 수색 지점으로 남긴다(통로·가운데 줄에선 안전하게 짖을 수 있다)
+      for (const c of colliders) if (c.kind === 'seat' && Math.abs((c.minX + c.maxX) / 2) < 7.9) { c.search = false; c.kind = 'seatX'; }
       // 머리 위 짐칸(양옆 + 가운데), 창문, 비상구
       for (const sx of [-1, 1]) { mesh(BOX(2.6, .8, 54), LMC(0xf4f4f2), sx * 7.7, 2.8, 1); for (let z = -26; z <= 27; z += 1.65) mesh(BOX(.08, .55, .4), glow(0xbfe6ff, .6), sx * 9.55, 1.6, z).castShadow = false; mesh(BOX(.12, .55, 1.4), glow(0x3fe08a, 1.4), sx * 9.55, 2.4, 4.1).castShadow = false; }
       mesh(BOX(3, .7, 40), LMC(0xeef0f2), 0, 2.9, 7);
       sign('🚪 비상구 EXIT', 0, 3.5, 4.1, .45, 'rgba(30,140,70,.92)');
       // 앞 갤리·조종실 문, 뒤 화장실·갤리
       bx(0, 0, -30.2, 12, 1.1, 1.6, 0xd0d4d8); for (let k = 0; k < 7; k++) mesh(BOX(1, 1.6, .2), LMC(0x9aa3ab), -5.4 + k * 1.8, 2.1, -31); sign('✈ 앞 갤리 · 조종실', 0, 3.2, -30, .42);
-      for (const sx of [-1, 1]) for (const dx of [0, 2.4]) { bx(sx * (6.6 + dx), 0, 30.2, 2.2, 2.6, 1.8, 0xe4e7ea); sign('🚻', sx * (6.6 + dx), 3, 30.2, .45); } bx(0, 0, 31.2, 4.4, 1.1, 1.2, 0xd0d4d8); sign('뒤 갤리', 0, 2.4, 31.2, .38);
+      for (const sx of [-1, 1]) for (const dx of [0, 2.4]) { bx(sx * (6.6 + dx), 0, 30.2, 2.2, 2.6, 1.8, 0xe4e7ea); sign('🚻', sx * (6.6 + dx), 3, 30.2, .45); } bx(0, 0, 34.7, 4.4, 1.1, 1, 0xd0d4d8); sign('뒤 갤리', 0, 2.4, 34.7, .38);
       for (const sx of [-1, 1]) { bx(sx * 9.1, 0, -28.5, .25, 2.8, 1.4, 0xd9dde2); sign('L1 / R1 도어', sx * 8.2, 2.8, -28.5, .32); }
       const cart = mesh(BOX(.8, 1.05, 1), LMC(0xb9c0c6), -4.1, .55, 0); envAnim.push(() => { cart.position.z = Math.sin(time * .18) * 16; });
       for (let k = 0; k < 14; k++) { const c = mesh(BOX(rr(4, 9), 1.4, rr(3, 7)), LMC(0xffffff), 0, -3, 0); const z0 = rr(-40, 40), sd = Math.random() < .5 ? -1 : 1, xo = rr(14, 28); envAnim.push(() => { c.position.set(sd * xo, -1.5 + Math.sin(z0) * 2, ((z0 - time * 9) % 90 + 135) % 90 - 45); }); }
@@ -5165,7 +5169,7 @@ const LANDMARK_LIST = [
       for (let k = 0; k < 9; k++) for (const sx of [-1, 1]) mesh(BOX(.45, .8, .35), LMC(0xbdb5a2), sx * 3, .4, Z(140) - k * 2.4); sign('품계석 (정1품~정9품)', 6, 2.4, Z(150), .4);
       // 근정전: 2단 월대 + 계단 2번 + 중층 팔작지붕
       bx(0, 0, Z(200) + 4, 24, .8, 21, 0xcfc6b2); bx(0, .8, Z(200) + 2, 19, .8, 15, 0xcfc6b2); addCol(0, Z(200) + 2, 19, 15, null, { topY: 1.6 });
-      stepsUp(0, Z(200) + 16.3, 5, 3, -1, .8, 0xcfc6b2); stepsUp(0, Z(200) + 13.1, 5, 3, -1, .8, 0xcfc6b2, .8);
+      stepsUp(0, Z(200) + 16.3, 5, 3, -1, .8, 0xcfc6b2); stepsUp(0, Z(200) + 11.5, 5, 3, -1, .8, 0xcfc6b2, .8); // 둘째 계단 맨 윗칸이 윗 월대 끝(Z+9.5)에 닿게
       hanok(0, Z(200), 12, 8.4, 6, { tier: true, base: 0xcfc6b2 }); sign('근정전 勤政殿 (국보) · 2단 월대', 0, 19, Z(200) + 5, .8);
       for (const [x, z] of [[-9, Z(200) + 9], [9, Z(200) + 9], [-9, Z(200) - 5], [9, Z(200) - 5]]) mesh(BOX(.7, .8, .9), LMC(0xbdb5a2), x, 2, z);
       // 사정전 → 강녕전 → 교태전 → 아미산
@@ -5221,7 +5225,7 @@ const LANDMARK_LIST = [
       sign('🎶 와우산로 클럽·라이브홀 골목', 47, 7, 0, .6);
       // 버스킹 광장 무대 + 조명
       bx(14, 0, 25, 10, .6, 5, 0x333333); for (const x of [10, 18]) bx(x, .6, 23.4, 1, 2.2, 1, 0x111111, false);
-      for (let k = 0; k < 6; k++) { const l = mesh(BOX(.4, .4, .4), glow([0xff4fa3, 0x4fd3ff, 0xffd54f][k % 3], 2), 10 + k * 1.6, 4, 22.6); l.castShadow = false; envAnim.push(() => { l.material.emissiveIntensity = 1 + Math.sin(time * 6 + k) * .9; }); }
+      for (let k = 0; k < 6; k++) { const l = mesh(BOX(.4, .4, .4), glow([0xff4fa3, 0x4fd3ff, 0xffd54f][k % 3], 2).clone(), 10 + k * 1.6, 4, 22.6); l.castShadow = false; envAnim.push(() => { l.material.emissiveIntensity = 1 + Math.sin(time * 6 + k) * .9; }); }
       sign('🎸 HONGDAE 버스킹 광장', 14, 6, 30, .9);
       // 북쪽 경의선숲길 (옛 철길 공원) + 홍대입구역
       for (let x = -100; x <= 100; x += 2) { mesh(BOX(2.1, .15, .2), MAT.metal(0x6d5a4a), x, .08, -59); mesh(BOX(2.1, .15, .2), MAT.metal(0x6d5a4a), x, .08, -57); mesh(BOX(.3, .1, 2.8), LMC(0x5d4037), x, .05, -58); }
@@ -5330,7 +5334,7 @@ const LANDMARK_LIST = [
       sign('🌉 광안리 해수욕장 · 광안대교 GWANGALLI', 0, 7, 20, 1.1);
     } },
   { name: '숭례문', fill: 'city', icon: '⛩', sc: 1, w: 190, d: 140, floor: () => std(0xffffff, .9, 0, { map: TEX.asphalt([20, 20]) }), obj: luggage, sky: [0x5fa8ec, 0xeaf3fb], veh: [{ type: 'taxi', route: SRING }, { type: 'bus', route: SRING, start: 2 }, { type: 'car', route: SRING, start: 4 }, { type: 'car', route: SRING, start: 6 }, { type: 'taxi', route: SRING, start: 3 }, { type: 'bus', route: SRING, start: 7 }],
-    staff: [{ kind: 'royalguard', route: [[-7, 9.5], [7, 9.5]], wait: 3 }, { kind: 'police', route: [[-40, 58], [40, 58]], wait: 2 }, { kind: 'police', route: [[-40, -58], [40, -58]], wait: 2 }, { kind: 'merchant', route: [[82, -40], [82, 40]], wait: 3 }], people: { merchant: 4, tourist: 4, civ: 3, smuggler: 3 },
+    staff: [{ kind: 'royalguard', route: [[-7, 9.5], [7, 9.5]], wait: 3 }, { kind: 'police', route: [[-40, 54], [40, 54]], wait: 2 }, { kind: 'police', route: [[-40, -54], [40, -54]], wait: 2 }, { kind: 'merchant', route: [[82, -40], [82, 40]], wait: 3 }], people: { merchant: 4, tourist: 4, civ: 3, smuggler: 3 },
     items: [["marketBox",3],["vase",2],["trashBin",2]], who: '남대문 숭례문 관리소장', short: '📏 실제 크기(1:1)! 약 120×80m 교통섬 한가운데 숭례문(폭 30m·높이 12m), 동·서 성곽, 동쪽 남대문시장, 북쪽 대한상공회의소. 섬을 도는 차 조심!',
     intro: '서울의 남쪽 대문, 국보 숭례문이야! 두 층 지붕의 웅장한 문루와 양옆으로 남은 성곽이 있어.\n문 둘레로 차들이 빙빙 돌고, 서쪽엔 갈치조림·안경·그릇 가게가 가득한 남대문시장이 있어. 차 조심!',
     build(L) {
@@ -5439,6 +5443,7 @@ const LANDMARK_LIST = [
 
     } },
   { name: 'N서울타워', fill: 'mountain', icon: '🗼', sc: 1, w: 200, d: 150, floor: FLOOR(() => TEX.grass('namsan', '#5f8b45', [.25, .25])), mmCol: 0x6f9a52, obj: luggage, sky: [0x5aa8ef, 0xf6e8d8], st: 3, shape: ELL(1, 1, 28), outside: { col: 0x3f6b3a, y: .02 }, rail: { h: 1.1, col: 0x8a6a4a, t: .2 },
+    staff: [{ kind: 'police', route: [[-20, 30], [60, 30]], wait: 2 }, { kind: 'customs', route: [[-30, -28], [30, -28]], wait: 2 }], // 기본 순찰 경로는 타원 밖·타워 기단 속이라 직접 정한다
     people: { tourist: 6, student: 3, civ: 3, smuggler: 3 }, items: [["trashBin",2],["teddy",2],["souvenir",2],["backpack",1]], who: '남산 N서울타워 총지배인', short: '📏 실제 크기(1:1)! 남산 정상 약 200×150m. 높이 236.7m N서울타워(기단 지름 40m), 북쪽 팔각정·봉수대, 남서쪽 사랑의 자물쇠, 서쪽 케이블카, 남쪽 한양도성 성곽길.',
     intro: '남산 꼭대기의 N서울타워야! 동그란 산 정상에서 서울이 한눈에 보여.\n사랑의 자물쇠 울타리, 옛날 연기로 신호를 보내던 남산 봉수대, 팔각정, 산 아래로 내려가는 케이블카도 있어!',
     build(L) {
@@ -5449,7 +5454,7 @@ const LANDMARK_LIST = [
       mesh(new THREE.CylinderGeometry(5, 5.4, 121, 20), LMC(0xf2f2f0), 0, 74.5, 0);
       mesh(new THREE.CylinderGeometry(12.5, 10, 15, 28), LMC(0xdfe4e8), 0, 142.5, 0); mesh(new THREE.CylinderGeometry(12.7, 12.7, 3, 28), glow(0x9fd3ff, .6), 0, 140, 0);
       for (let k = 0; k < 8; k++) mesh(new THREE.CylinderGeometry(1.6 - k * .15, 1.75 - k * .15, 10.8, 10), LMC(k % 2 ? 0xffffff : 0xd84a3a), 0, 150 + k * 10.8 + 5.4, 0);
-      const tl = mesh(BOX(1.4, 1.4, 1.4), glow(0xff4040, 2), 0, 237, 0); envAnim.push(() => { tl.material.emissiveIntensity = 1 + Math.sin(time * 3); });
+      const tl = mesh(BOX(1.4, 1.4, 1.4), glow(0xff4040, 2).clone(), 0, 237, 0); // 캐시된 재질을 깜빡이면 다른 맵(롯데월드타워) 항공등까지 밝기가 바뀐다 envAnim.push(() => { tl.material.emissiveIntensity = 1 + Math.sin(time * 3); });
       sign('🗼 N SEOUL TOWER · 높이 236.7m (해발 479.7m)', 0, 18, 21, 1.1); sign('타워플라자 입구', 0, 5, 21.2, .55);
       // 남서쪽: 사랑의 자물쇠 펜스(루프테라스)·자물쇠 나무
       for (let k = 0; k < 18; k++) { const a = Math.PI * .55 + k * .05, x = Math.cos(a) * 52, z = Math.sin(a) * 42; bx(x, 0, z, 3, 1.2, .2, 0x888888).rotation.y = -a; for (let j = 0; j < 9; j++) mesh(BOX(.22, .22, .1), LMC([0xff5a8a, 0xffd54f, 0x4fc3f7, 0xb388ff][j % 4]), x - 1.2 + j * .3, rr(.3, 1.1), z + .15).castShadow = false; }
@@ -5467,7 +5472,9 @@ const LANDMARK_LIST = [
       bx(92, 0, -10, 10, 1.2, 4, 0x8a7d6a); for (let k = 0; k < 3; k++) { bx(88 + k * 4, 0, -7.4, .3, 1.6, .3, 0x555555); mesh(BOX(.8, .4, .5), LMC(0x333333), 88 + k * 4, 1.8, -7.4); }
       sign('🔭 동쪽 전망대 → 잠실 롯데월드타워 · 롯데월드 놀이공원 · 석촌호수 (약 10km)', 90, 5, -6, .6);
       // 남쪽: 한양도성 성곽 산책로
-      for (let x = -70; x <= 70; x += 3) { const z = 64 + Math.sin(x / 30) * 3; bx(x, 0, z, 3.1, 2.4, 2, 0xb7ae98); if ((x / 3) % 2 === 0) mesh(BOX(1.4, .6, 2), LMC(0xa8a090), x, 2.7, z); } sign('한양도성 성곽 산책로', 0, 4.6, 61, .6);
+      for (let x = -70; x <= 70; x += 3) { const z = 64 + Math.sin(x / 30) * 3; if (Math.abs(x) < 6 || (L.inside && !L.inside(x, z))) continue; bx(x, 0, z, 3.1, 2.4, 2, 0xb7ae98); if ((x / 3) % 2 === 0) mesh(BOX(1.4, .6, 2), LMC(0xa8a090), x, 2.7, z); } sign('한양도성 성곽 산책로', 0, 4.6, 61, .6);
+      // 성곽 가운데 문: 시작 지점이 성곽 남쪽이라 걸어서 타워 쪽으로 들어가는 길(폭 약 11m)을 낸다. 맵 밖으로 나간 성곽 토막은 짓지 않는다(몸통만 사라져 여장이 떠 보임)
+      for (const sx of [-1, 1]) bx(sx * 6.4, 0, 64 + Math.sin(sx * 6.4 / 30) * 3, 1.6, 3.4, 2.4, 0xa8a090); mesh(BOX(14.4, .7, 2.4), LMC(0xa8a090), 0, 3.75, 64);
       for (const [x, z] of [[40, -30], [-60, -20], [55, 25], [30, 45], [-15, 50], [60, -45], [-70, 40]]) { bx(x, 0, z, .4, 1.4, .4, 0x555555); mesh(BOX(.9, .4, .5), LMC(0x333333), x, 1.6, z); }
       for (let k = 0; k < 40; k++) { const a = mr(0, Math.PI * 2), r = mr(.82, .95); pine(Math.cos(a) * 100 * r, Math.sin(a) * 75 * r, 1.2); }
 
@@ -5695,6 +5702,7 @@ const LANDMARK_LIST = [
 
     } },
   { name: '감천문화마을', fill: 'village', npcJump: true, icon: '🎨', sc: 1, w: 180, d: 120, veh: [{ type: 'bus', route: [[-85, 47], [85, 47], [85, 51], [-85, 51]] }], floor: FLOOR(() => TEX.concrete('gamcheon', '#a3a8ad', [.25, .25])), mmCol: 0x9aa3ab, obj: crate, sky: [0x4aa6ee, 0xdff2ff], st: 3,
+    staff: [{ kind: 'police', route: [[-84, 56], [84, 56]], wait: 2 }, { kind: 'customs', route: [[-60, 41], [60, 41]], wait: 2 }], // 기본 세관 경로(-12~12, 8)는 축대 속이라 아랫길로
     people: { tourist: 6, student: 3, merchant: 2, smuggler: 3 }, items: [["meterBox",3],["flowerPot",2],["mailbox",2]], who: '알록달록 감천문화마을 관리소장', short: '감천문화마을(실제 1/3 축척)! 감내2로의 마을안내센터·작은박물관·하늘마루, 어린왕자와 사막여우, 148계단(소망계단), 별 보러 가는 계단, 바다포토존까지 계단식 골목을 수색해요.',
     intro: '부산 사하구 감천문화마을이야! 산비탈을 따라 알록달록한 집들이 계단처럼 층층이 쌓여 있어.\n아래 마을버스 길에서 출발해 148계단(소망계단)과 별 보러 가는 계단을 올라가 봐.\n꼭대기 감내2로에는 마을안내센터, 작은박물관, 하늘마루 전망대, 리틀프린스하우스가 있고,\n난간에 앉은 어린왕자와 사막여우가 감천항을 내려다보고 있어. 골목골목 꼼꼼히 킁킁!',
     build(L) {
@@ -5847,7 +5855,7 @@ const LANDMARK_LIST = [
   { name: '공항 출국장', gate: true, icon: '🧳', sc: 1, w: 200, d: 180, floor: 0xcfd3d6, mmCol: 0xd6d0c4, obj: luggage, ns: 26, st: 3, music: 4, sky: [0x4f9be6, 0xdcecf8],
     veh: [{ type: 'taxi', route: [[95, 75], [-95, 75], [-95, 71.5], [95, 71.5]] }],
     staff: [{ kind: 'attendant', route: [[-80, 30], [-10, 30]], wait: 2.5 }, { kind: 'attendant', route: [[10, 30], [80, 30]], wait: 2.5 }, { kind: 'customs', route: [[-60, -4], [-40, -4]], wait: 2 }, { kind: 'customs', route: [[40, -4], [60, -4]], wait: 2 }, { kind: 'customs', route: [[-50, -30], [50, -30]], wait: 3 }, { kind: 'police', route: [[-80, 52], [80, 52]], wait: 2 }, { kind: 'pilot', route: [[-60, -46], [60, -46]], wait: 3 }],
-    people: { civ: 14, tourist: 10, kid: 3, smuggler: 4 }, hide: { drug: 5, gun: 3 }, need: { drug: 3, gun: 1, smuggler: 3 },
+    people: { civ: 17, tourist: 10, smuggler: 4 }, hide: { drug: 5, gun: 3 }, need: { drug: 3, gun: 1, smuggler: 3 },
     items: [["dutyBag", 4], ["backpack", 3], ["golfBag", 2], ["cooler", 1]], who: '하늘길 인천공항세관 출국검사과장', chief: 'customs',
     short: '인천공항 제2여객터미널 3층 출국장! 체크인 카운터 A~H → 출국장 1·2 보안검색 → 출국심사·자동출입국심사 → 면세구역 → 탑승구와 탑승교(브리지)까지 따라가며 수색해요.',
     intro: '인천국제공항 제2여객터미널 3층 출국장이야. 해외로 떠나는 짐 속에 마약과 총기를 숨겨 내보내려 한대!\n출발 도로에서 들어와 체크인 카운터(A~H)와 셀프 백드롭, 출국장 1·2의 보안검색대,\n법무부 출국심사·자동출입국심사를 지나면 면세구역과 탑승구가 나와.\n탑승교(브리지) 끝에는 비행기가 기다리고 있어. 비행기에 오르기 전에 꼭 찾아내자!',
@@ -7159,7 +7167,7 @@ function applyShape(L, def) {
     const cx = (c.minX + c.maxX) / 2, cz = (c.minZ + c.maxZ) / 2, big = c.maxX - c.minX > 6 || c.maxZ - c.minZ > 6;
     const out = !L.inside(cx, cz) || (big && [[c.minX, c.minZ], [c.maxX, c.maxZ], [c.minX, c.maxZ], [c.maxX, c.minZ]].filter(([x, z]) => L.inside(x, z)).length < 2); // 경계에 닿은 긴 벽은 남긴다
     if (!out) continue;
-    colliders.splice(colliders.indexOf(c), 1); if (c.mesh) c.mesh.visible = false;
+    colliders.splice(colliders.indexOf(c), 1); if (c.mesh && (c.search || c.pushable || !big)) c.mesh.visible = false; // 맵 밖 큰 배경 건물은 충돌만 빼고 몸통은 보인다(창문 띠만 떠 보이지 않게)
     const k = (L.search || []).indexOf(c); if (k >= 0) L.search.splice(k, 1);
   }
   const o = def.outside;
@@ -8438,6 +8446,7 @@ function autoPlay(dt) {
       if (autoSafeBark()) return;
       // 깨끗한 짐 옆이라 짖으면 오탐: 뼈다귀를 던지거나, 짐에서 떨어져 범인 옆으로 돌아간다
       if (auto.boneCd <= 0 && Math.abs(angDiff(dog.dir, Math.atan2(p.x - dog.x, p.z - dog.z))) < .35 && autoBoneClear(p)) { throwBone(); auto.boneCd = mr(.8, 1.4); return; }
+      if (auto.boneCd <= 0 && autoBoneClear(p)) return; // 좌석 사이처럼 막힌 곳에선 이동 방향을 보느라 범인 쪽으로 못 돈다 → 멈춰 서서 몸을 돌린 뒤 던진다
       const c = colliders.find(c => c.search && !c.checked && !c.revealed && distToBox(dog.x, dog.z, c) < 1.25);
       if (c) { const q = center(c), ax = dog.x - q.x, az = dog.z - q.z, l = Math.hypot(ax, az) || 1, tx2 = p.x - dog.x, tz2 = p.z - dog.z; auto.mx = ax / l + tx2 / d * .5; auto.mz = az / l + tz2 / d * .5; }
       return;
