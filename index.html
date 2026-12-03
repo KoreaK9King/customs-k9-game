@@ -5097,7 +5097,7 @@ const LANDMARK_LIST = [
       // 일반석 2-4-2, 비상구 줄은 비워 둔다
       for (let z = -12.4; z <= 27; z += 1.65) { if (Math.abs(z - 4.1) < .9) continue; for (const x of ECO) { seatBlock(x, z, 0x2f4f7f, Math.PI); L.seatSpots.push([x, z, 'eco']); mesh(BOX(.4, .26, .05), glow(0x6fb7ff, .5), x, 1.35, z - .42).castShadow = false; } }
       // 좌석이 전부 수색 지점이면 통로 어디서 짖어도 오탐이 되고 자동 플레이도 멈춘다 → 창가 좌석만 수색 지점으로 남긴다(통로·가운데 줄에선 안전하게 짖을 수 있다)
-      for (const c of colliders) if (c.kind === 'seat' && Math.abs((c.minX + c.maxX) / 2) < 7.9) { c.search = false; c.kind = 'seatX'; }
+      for (const c of colliders) if (c.kind === 'seat') { if (Math.abs((c.minX + c.maxX) / 2) < 7.9) { c.search = false; c.kind = 'seatX'; } else c.barkPad = .7; } // 창가 좌석은 통로에서 짖어도 닿게(좌석 줄 사이는 탐지견이 못 들어간다)
       // 머리 위 짐칸(양옆 + 가운데), 창문, 비상구
       for (const sx of [-1, 1]) { mesh(BOX(2.6, .8, 54), LMC(0xf4f4f2), sx * 7.7, 2.8, 1); for (let z = -26; z <= 27; z += 1.65) mesh(BOX(.08, .55, .4), glow(0xbfe6ff, .6), sx * 9.55, 1.6, z).castShadow = false; mesh(BOX(.12, .55, 1.4), glow(0x3fe08a, 1.4), sx * 9.55, 2.4, 4.1).castShadow = false; }
       mesh(BOX(3, .7, 40), LMC(0xeef0f2), 0, 2.9, 7);
@@ -5454,7 +5454,7 @@ const LANDMARK_LIST = [
       mesh(new THREE.CylinderGeometry(5, 5.4, 121, 20), LMC(0xf2f2f0), 0, 74.5, 0);
       mesh(new THREE.CylinderGeometry(12.5, 10, 15, 28), LMC(0xdfe4e8), 0, 142.5, 0); mesh(new THREE.CylinderGeometry(12.7, 12.7, 3, 28), glow(0x9fd3ff, .6), 0, 140, 0);
       for (let k = 0; k < 8; k++) mesh(new THREE.CylinderGeometry(1.6 - k * .15, 1.75 - k * .15, 10.8, 10), LMC(k % 2 ? 0xffffff : 0xd84a3a), 0, 150 + k * 10.8 + 5.4, 0);
-      const tl = mesh(BOX(1.4, 1.4, 1.4), glow(0xff4040, 2).clone(), 0, 237, 0); // 캐시된 재질을 깜빡이면 다른 맵(롯데월드타워) 항공등까지 밝기가 바뀐다 envAnim.push(() => { tl.material.emissiveIntensity = 1 + Math.sin(time * 3); });
+      const tl = mesh(BOX(1.4, 1.4, 1.4), glow(0xff4040, 2).clone(), 0, 237, 0); envAnim.push(() => { tl.material.emissiveIntensity = 1 + Math.sin(time * 3); }); // 재질을 복제해 깜빡인다 (캐시된 재질을 깜빡이면 롯데월드타워 항공등까지 바뀐다)
       sign('🗼 N SEOUL TOWER · 높이 236.7m (해발 479.7m)', 0, 18, 21, 1.1); sign('타워플라자 입구', 0, 5, 21.2, .55);
       // 남서쪽: 사랑의 자물쇠 펜스(루프테라스)·자물쇠 나무
       for (let k = 0; k < 18; k++) { const a = Math.PI * .55 + k * .05, x = Math.cos(a) * 52, z = Math.sin(a) * 42; bx(x, 0, z, 3, 1.2, .2, 0x888888).rotation.y = -a; for (let j = 0; j < 9; j++) mesh(BOX(.22, .22, .1), LMC([0xff5a8a, 0xffd54f, 0x4fc3f7, 0xb388ff][j % 4]), x - 1.2 + j * .3, rr(.3, 1.1), z + .15).castShadow = false; }
@@ -6119,10 +6119,10 @@ function cowAtmo() { scene.fog = new THREE.Fog(0x6b6355, 24, 90); scene.backgrou
 // loadLevel 맨 앞에서 부른다: 카우존에 들어갈 때 하트를 기억해 두고(되돌리기는 startLevel), 쓰러지지 않고 나가거나 다시 시작해도 기록을 남긴다
 function cowLeave() {
   if (!level || !level.cow) { cow.hp0 = dog.hp; return; }
-  if (!cow.rec && cow.t >= 1) cowRecord();
+  if (!cow.rec && cow.t >= 1 && cow.pid === playerId) cowRecord(); // 도중에 아이디를 바꿨으면 앞 사람 판은 기록하지 않는다
 }
 function cowReset() {
-  Object.assign(cow, { t: 0, wave: 1, kills: 0, spawnT: 1, bossT: 40, itemT: 4, xp: 0, lvl: 1, hudT: 0, pick: 0, rec: false });
+  Object.assign(cow, { t: 0, wave: 1, kills: 0, spawnT: 1, bossT: 40, itemT: 4, xp: 0, lvl: 1, hudT: 0, pick: 0, rec: false, pid: playerId });
   for (const [k] of UPG) cowUp[k] = 1;
   level.dm = diffMode === 'extreme' ? 'extreme' : 'hard';
   dog.hp = Math.min(7, DIFFS[level.dm].hpMax + Math.floor((cowUp.heart || 0) / 2));
@@ -6255,7 +6255,7 @@ function cowRecord() {
   cow.rec = true; const key = 'k9cow:' + (playerId || 'guest'); // 기록은 핸들러(계정)마다 따로
   const best = store.get(key, { t: 0, k: 0 }) || { t: 0, k: 0 }, nb = cow.t > best.t;
   if (nb || cow.kills > best.k) store.set(key, { t: Math.max(best.t, Math.round(cow.t)), k: Math.max(best.k, cow.kills) });
-  setTimeout(() => toastNow('🐄 카우존 기록: 생존 ' + fmtTime(cow.t) + ' · 처치 ' + cow.kills + (nb ? ' · 🏆 최고 기록!' : ' · 최고 ' + fmtTime(best.t))), 400);
+  const msg = '🐄 카우존 기록: 생존 ' + fmtTime(cow.t) + ' · 처치 ' + cow.kills + (nb ? ' · 🏆 최고 기록!' : ' · 최고 ' + fmtTime(best.t)); setTimeout(() => toastNow(msg), 400); // 글은 지금 만든다(0.4초 뒤에는 cowReset 이 값을 지웠을 수 있다)
 }
 // 실제 크기 명소를 통합 도시 구역에 넣을 때 보여 줄 핵심부 중심
 const MEGA_FOCUS = { '경복궁': [0, 90], '청와대': [0, -15], '국회의사당': [0, -15], '동대문': [0, 50], '명동': [0, -30], '홍대': [0, 10], '롯데월드타워': [90, -50], '전주 한옥마을': [-40, 0], '대전 한빛탑': [0, 20], 'N서울타워': [0, 0], '광화문광장': [-15, 0] };
@@ -7179,6 +7179,7 @@ function applyShape(L, def) {
     const cx = (c.minX + c.maxX) / 2, cz = (c.minZ + c.maxZ) / 2, big = c.maxX - c.minX > 6 || c.maxZ - c.minZ > 6;
     const out = !L.inside(cx, cz) || (big && [[c.minX, c.minZ], [c.maxX, c.maxZ], [c.minX, c.maxZ], [c.maxX, c.minZ]].filter(([x, z]) => L.inside(x, z)).length < 2); // 경계에 닿은 긴 벽은 남긴다
     if (!out) continue;
+    if (big && c.mesh && !c.search && !c.pushable && [[c.minX, c.minZ], [c.maxX, c.maxZ], [c.minX, c.maxZ], [c.maxX, c.minZ], [cx, c.minZ], [cx, c.maxZ], [c.minX, cz], [c.maxX, cz]].some(([x, z]) => L.inside(x, z))) continue; // 걸을 수 있는 곳까지 들어온 큰 건물은 몸통이 보이므로 충돌도 남긴다
     colliders.splice(colliders.indexOf(c), 1); if (c.mesh && (c.search || c.pushable || !big)) c.mesh.visible = false; // 맵 밖 큰 배경 건물은 충돌만 빼고 몸통은 보인다(창문 띠만 떠 보이지 않게)
     const k = (L.search || []).indexOf(c); if (k >= 0) L.search.splice(k, 1);
   }
@@ -7366,7 +7367,7 @@ function startLevel(i) {
   if (level && level.cow && !LEVELS[i].cow) dog.hp = cow.hp0 ?? dog.hp; // 카우존에서 받은 하트는 다른 맵으로 가져가지 않는다
   if (LEVELS[i].landmark) { /* 명소 순찰: 작전 점수와 따로 */ }
   else if (LEVELS[i].cow) { /* 카우존: 작전 점수와 따로 */ }
-  else if (!runActive || runCleared.has(i) || LEVELS[i].relax) { runScore = 0; runTime = 0; runStage = 0; runCleared = new Set(); totals = { items: 0, arrests: 0, mistakes: 0 }; runToken = null; dog.hp = Math.min(DIFFS[diffMode].hpMax, DIFFS[diffMode].hp + Math.ceil((UPL().heart || 0) / 2)); }
+  else if (!runActive || runCleared.has(i) || LEVELS[i].relax) { runScore = 0; runTime = 0; runStage = 0; runCleared = new Set(); totals = { items: 0, arrests: 0, mistakes: 0 }; runToken = null; dog.hp = Math.min(DIFFS[diffMode].hpMax, DIFFS[diffMode].hp + Math.ceil((wallet.up.heart || 0) / 2)); } // 여기서는 아직 앞 맵(카우존일 수 있음)이 level 이라 UPL() 대신 상점 업그레이드를 직접 읽는다
   if (!LEVELS[i].landmark && !LEVELS[i].cow) runActive = !LEVELS[i].relax;
   if (i === 5 && runCleared.size < 5) setTimeout(() => toast(t('ts_boss_rank')), 4500);
   hideAll(); loadLevel(i); intelRoll();
@@ -7667,7 +7668,7 @@ function restartLevel() {
   if (!level) return;
   const carry = level.cow ? 0 : levelTime; hideAll(); pausedGame = false;
   loadLevel(levelIdx); levelTime = carry; state = 'play'; $('topbar').classList.remove('hidden'); dlgCb = null;
-  toast('🔄 맵을 다시 시작했어요 (흐른 시간은 이어져요)');
+  if (!level.cow) toast('🔄 맵을 다시 시작했어요 (흐른 시간은 이어져요)'); // 카우존은 시간이 0부터라 이 안내를 띄우지 않는다(기록 알림이 대신 뜬다)
 }
 // 허브 타일 → 창 열기
 const PANEL_T = { map: '🗺 맵 선택', shop: '🪙 업그레이드', badges: '🏅 배지', team: '👥 팀 방', ctl: '🎮 조작법', char: '🐕 내 캐릭터 만들기', pv: '📋 필수 동의', lrank: '🏆 TOP 100 랭킹', info: 'ℹ️ 게임 소개' };
@@ -7944,7 +7945,7 @@ addEventListener('pointerdown', () => { if (!wakeLock) keepAwake(); }, { passive
   addEventListener('pageshow', wake); addEventListener('pointerdown', wake, { passive: true }); addEventListener('keydown', wake); }
 // 휴대폰 메모리가 부족해 3D 화면(WebGL)을 잃으면 자동으로 다시 불러온다 (진행 상황은 이미 저장됨)
 // 먼저 4초 동안 저절로 돌아오기를 기다리고, 안 돌아오면 새로 불러온다. 1분 안에 또 잃으면 자동으로 다시 불러오지 않고 버튼을 보여 준다 (무한 새로고침 방지)
-renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); try { store.set(progKey(), getProg()); store.set(walletKey(), wallet); } catch { } let d = $('glLost'); if (!d) { d = document.createElement('div'); d.id = 'glLost'; d.style.cssText = 'position:fixed;inset:0;z-index:300;background:#0b1f33;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Jua,sans-serif;font-size:22px;text-align:center;padding:20px'; document.body.appendChild(d); } d.textContent = '🔄 화면을 다시 준비하는 중… (진행 상황은 저장됐어요)'; clearTimeout(glLost.t); glLost.t = setTimeout(glLost, 4000); });
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); try { store.set(progKey(), getProg()); store.set(walletKey(), wallet); } catch { } try { if (state === 'play') { showMaps(true); toast('⏸ 잠시 멈췄어요. [▶ 게임으로 돌아가기]로 계속하세요'); } } catch { } let d = $('glLost'); if (!d) { d = document.createElement('div'); d.id = 'glLost'; d.style.cssText = 'position:fixed;inset:0;z-index:300;background:#0b1f33;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Jua,sans-serif;font-size:22px;text-align:center;padding:20px'; document.body.appendChild(d); } d.textContent = '🔄 화면을 다시 준비하는 중… (진행 상황은 저장됐어요)'; clearTimeout(glLost.t); glLost.t = setTimeout(glLost, 4000); });
 renderer.domElement.addEventListener('webglcontextrestored', () => { clearTimeout(glLost.t); const d = $('glLost'); if (d) d.remove();
   try { const wasSky = scene.environment === envSky, wasRoom = scene.environment === envRoom, par = sky.parent; envRoom = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture; skyScene.add(sky); envSky = pmrem.fromScene(skyScene, 0, 0.1, 1000).texture; skyScene.remove(sky); if (par && par !== skyScene) par.add(sky); if (wasSky) scene.environment = envSky; else if (wasRoom) scene.environment = envRoom; } catch { } }); // 그래픽이 돌아오면 사라진 반사광(환경맵)을 다시 만든다
 function glLost() {
@@ -8293,7 +8294,7 @@ function bark() {
   }
   for (const v of vehicles) if (!v.broken && dog.y < 2.5 && v.distTo(hx, hz) < 1.6 * BR && !(v.barkHit > time)) { v.barkHit = time + .5 * AS; if (v.carry) seizeVehicle(v); else if (!(v.stopT > 0)) v.hit('🐕 왕왕!'); }
   let best = null, bd = 1.8 * (1 + .06 * (UPL().bark || 0)) * giantK();
-  for (const c of hidden) { if (c.revealed) continue; const d = distToBox(dog.x, dog.z, c); if (d < bd) { bd = d; best = c; } }
+  for (const c of hidden) { if (c.revealed) continue; const d = distToBox(dog.x, dog.z, c) - (c.barkPad || 0); if (d < bd) { bd = d; best = c; } }
   if (best) { const q = center(best); dmgText(dogAtk(), false, q.x, (best.topY || 1) + 1.6, q.z); return reveal(best); }
   for (const c of colliders) {
     if (!c.search || c.checked || c.revealed) continue;
@@ -8614,7 +8615,7 @@ setInterval(() => { if (!auto.on) return; if (state === 'howto' && !$('howto').c
 // ================= 강아지 업데이트 =================
 let scentShown = 0;
 function updateDog(dt) {
-  if (state === 'play') { graceT -= dt; if (!level.goalShown) { level.goalShown = true; showGoalBig(); } if (questDirty) checkQuest(); }
+  if (state === 'play') { graceT -= dt; if (!level.goalShown) { level.goalShown = true; if (!(level.academy && !tutDone())) showGoalBig(); } if (questDirty) checkQuest(); }
   let ix = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touchIn.x;
   let iy = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + touchIn.y;
   if (!twoP) { if (keys.ArrowLeft) yaw += dt * 2; if (keys.ArrowRight) yaw -= dt * 2; if (keys.ArrowUp) iy += 1; if (keys.ArrowDown) iy -= 1; }
@@ -8971,7 +8972,7 @@ function updateGuide(dt) {
   if (lt !== guideLabelTxt && !guideLabel) { guideLabelTxt = lt; if (guideLabel) disposeSprite(guideLabel); guideLabel = textSprite(lt, { h: .38, bg: 'rgba(10,25,40,.85)' }); scene.add(guideLabel); }
   guideLabel.visible = false; guideLabel.position.set(guideArrow.g.position.x, dog.y + 1.1, guideArrow.g.position.z);
   // 바로 옆이면 왕왕 버튼이 빛나며 '지금!' 신호
-  const hot = (T.c && distToBox(dog.x, dog.z, T.c) < 1.8) || (T.p && d < 3.6);
+  const hot = (T.c && distToBox(dog.x, dog.z, T.c) - (T.c.barkPad || 0) < 1.8) || (T.p && d < 3.6);
   $('bBark').classList.toggle('hot', !!hot);
   if (hot && !(T.p || T.c)._told) { (T.p || T.c)._told = true; floatText(isMobile ? '👉 지금 왕왕!' : '👉 지금 F / 클릭!', dog.x, dog.y + 2.3, dog.z, { h: .55, color: '#ffd23f' }); }
 }
@@ -9169,7 +9170,7 @@ function loop() {
     hudTick = 1 / 30; if (mmShown()) drawMinimap(); else for (const c of hidden) { if (!c.revealed && c.ping > 0) c.ping -= 1 / 30; } stackTopHud();
     $('stam').firstChild.style.width = dog.stamina + '%'; hudSet('hp', '❤️'.repeat(Math.max(0, dog.hp)) + '🤍'.repeat(Math.max(0, (level ? hpCap() : 7) - dog.hp)));
     $('scent').firstChild.style.width = (scentShown * 100).toFixed(0) + '%';
-    hudSet('score', '⭐ ' + (runScore + levelScore));
+    hudSet('score', '⭐ ' + (runScore + (level && level.cleared && runCleared.has(levelIdx) ? 0 : levelScore))); // 클리어하면 맵 점수가 이미 작전 점수에 들어가 있다
     hudSet('clock', '⏱ ' + fmtTime(levelTime));
     { const h = localHour(), hh = Math.floor(h), mm = String(Math.floor((h - hh) * 60)).padStart(2, '0'), [, city] = LANG_TZ[lang] || LANG_TZ.ko; hudSet('realClock', (hh >= 6 && hh < 18 ? '☀' : '🌙') + ' ' + city + ' ' + String(hh).padStart(2, '0') + ':' + mm); }
   }
