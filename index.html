@@ -1081,7 +1081,7 @@ const mr = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(rnd() * a.length)];
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const BUILD = '20261205-1144';
+const BUILD = '20261206-0643';
 // 새 버전이 올라왔으면(휴대폰 캐시 포함) 자동으로 새로 불러온다 · 작은 version.json 만 확인한다 (BUILD 를 바꾸면 version.json 의 build 도 같은 값으로!)
 // 처음 화면·접속 화면·맵 고르기 화면에서만 새로 불러온다 (일시정지한 판·작전 중·입력 중이면 기다린다)
 window.__checkUpdate = async (quiet) => { try {
@@ -12012,6 +12012,177 @@ qreg('vi', { q3n: 'Qua màn không bị thương', q3f: 'Qua màn không báo nh
 qreg('ja', { q3n: 'ダメージなしでクリア', q3f: '誤報なしでクリア', q3c: 'コンボ x3 を達成', q3C: 'コンボ x4 を達成', q3a: '密輸犯を10人逮捕', q3b: '骨を5回命中させる', q3s: '宙返りドスン！一度に2人に当てる', q3m: '突発ミッションを1回成功', q3t: '仲間と一緒にクリア', q_star1: 'クリア', q_star2: '{t} 以内にクリア', q_star_new: '⭐ 新しい星 {n}個！' });
 qreg('ru', { q3n: 'Пройти без урона', q3f: 'Пройти без ложных тревог', q3c: 'Сделать комбо x3', q3C: 'Сделать комбо x4', q3a: 'Задержать 10 контрабандистов', q3b: 'Попасть костью 5 раз', q3s: 'Кувырок «Бах!»: задеть двоих сразу', q3m: 'Выполнить 1 внезапную миссию', q3t: 'Пройти вместе с товарищем', q_star1: 'Пройти', q_star2: 'Пройти за {t}', q_star_new: '⭐ Новые звёзды: {n}!' });
 // ===== [QUEST:TXT-C] end =====
+// ===== [PW] 홈 화면 설치 =====
+// 휴대폰 홈 화면에 게임을 앱처럼 설치하도록 권하고(안드로이드: 설치 버튼 한 번, 아이폰: 짧은 안내), 서비스 워커(sw.js)로 게임 파일을 휴대폰에 저장해
+// 설치한 앱이 빨리 열리고 교실 와이파이가 약해도 시작되게 한다. 이 블록은 스스로 스타일·화면 요소를 만들고, 게임의 다른 줄은 바꾸지 않는다.
+// · 서비스 워커: https 주소에서만(시험 PC 는 주소에 sw=1) 등록 · 주소에 sw=0 이면 등록을 지우고 저장 파일도 지운다 · PW_SW = false 로 바꾸면 모든 기기에서 끈다
+// · 설치 권유 막대: 조용한 화면(시작·접속·캐릭터·맵 목록·클리어 카드)에서만, 버튼·입력칸·HUD 를 가리지 않는 자리가 있을 때만 뜬다
+// · 거절 기억: localStorage 'k9pwa' (클라우드 저장에 들어가지 않는 열쇠) — [나중에] 7일 쉬기, 3번 거절하면 저절로는 다시 안 뜸(☰ 메뉴의 📲 는 남는다)
+{
+  const PW_SW = true; // 서비스 워커 사용. false = 모든 휴대폰에서 등록을 지우고 저장한 파일도 지운다 (킬 스위치 2단계, NOTES.md 참고)
+  const PW_KEY = 'k9pwa', PW_CACHE = 'k9pw-', PW_DAY = 864e5, PW_TXT = {
+    ko: { bar: '홈 화면에 설치하면 앱처럼 바로 열려요!', go: '설치', how: '방법 보기', later: '나중에', thanks: '🎉 설치해 줘서 고마워요! 이제 홈 화면의 🐕 탐지견 킁킁 아이콘으로 열 수 있어요', row: '홈 화면에 설치',
+      sheetT: '📲 홈 화면에 추가하는 방법', why: '홈 화면 아이콘으로 열면 주소창 없이 꽉 찬 화면으로 할 수 있어요.', s1: '화면 아래(또는 위)의 공유 버튼 ⬆ 을 눌러요. 안 보이면 주소창 옆 ⋯ 를 먼저 눌러요.', s1c: '주소창 오른쪽의 공유 버튼 ⬆ 을 눌러요.', s1o: '앱 안에서 열린 브라우저에서는 홈 화면에 추가할 수 없어요. Safari로 이 게임을 열고 공유 버튼 ⬆ 을 눌러요.', s1f: '공유 버튼 ⬆ 을 눌러요(브라우저에 따라 ☰ 이나 ⋯ 메뉴 안에 있어요). [홈 화면에 추가]가 없으면 Safari로 이 게임을 열어요.', s2: '목록을 내려서 [홈 화면에 추가]를 눌러요.', s3: '[웹 앱으로 열기]가 보이면 켜 둔 채로 [추가]를 눌러요.', s4: '홈 화면에 생긴 🐕 탐지견 킁킁 아이콘으로 열면 끝!', ok: '알겠어요' },
+    en: { bar: 'Add it to your home screen — it opens like an app!', go: 'Install', how: 'Show me', later: 'Later', thanks: '🎉 Thanks for installing! Open it anytime from the 🐕 탐지견 킁킁 icon on your home screen', row: 'Install on home screen',
+      sheetT: '📲 How to add it to your home screen', why: 'Open it from the home screen icon to play full screen, without the address bar.', s1: "Tap the Share button ⬆ at the bottom (or top) of the screen. Can't see it? Tap ⋯ next to the address bar first.", s1c: 'Tap the Share button ⬆ on the right of the address bar.', s1o: 'A browser inside another app can\'t add it. Open the game in Safari, then tap Share ⬆.', s1f: 'Tap the Share button ⬆ (in some browsers it is inside the ☰ or ⋯ menu). If there is no [Add to Home Screen], open the game in Safari.', s2: 'Scroll down and tap [Add to Home Screen].', s3: 'If you see [Open as Web App], leave it on and tap [Add].', s4: 'Open the 🐕 탐지견 킁킁 icon on your home screen. Done!', ok: 'Got it' },
+    zh: { bar: '安装到主屏幕，像 App 一样一点就开！', go: '安装', how: '查看方法', later: '以后再说', thanks: '🎉 谢谢安装！以后点主屏幕上的 🐕 탐지견 킁킁 图标就能打开', row: '安装到主屏幕',
+      sheetT: '📲 添加到主屏幕的方法', why: '从主屏幕图标打开，就能全屏玩，没有地址栏。', s1: '点屏幕下方（或上方）的分享按钮 ⬆。看不到的话，先点地址栏旁边的 ⋯。', s1c: '点地址栏右边的分享按钮 ⬆。', s1o: '在其他 App 里打开的浏览器无法添加。请用 Safari 打开游戏，再点分享 ⬆。', s1f: '点分享按钮 ⬆（有些浏览器放在 ☰ 或 ⋯ 菜单里）。如果没有【添加到主屏幕】，请用 Safari 打开游戏。', s2: '往下滑，点【添加到主屏幕】。', s3: '如果看到【作为网页 App 打开】，保持打开，然后点【添加】。', s4: '点主屏幕上的 🐕 탐지견 킁킁 图标打开，完成！', ok: '知道了' },
+    hi: { bar: 'होम स्क्रीन पर जोड़ें, ऐप जैसा खुलेगा!', go: 'इंस्टॉल', how: 'तरीका देखें', later: 'बाद में', thanks: '🎉 इंस्टॉल करने के लिए धन्यवाद! अब होम स्क्रीन के 🐕 탐지견 킁킁 आइकन से खोलें', row: 'होम स्क्रीन पर इंस्टॉल करें',
+      sheetT: '📲 होम स्क्रीन पर जोड़ने का तरीका', why: 'होम स्क्रीन आइकन से खोलने पर गेम पूरी स्क्रीन पर चलेगा, पता बार के बिना।', s1: 'स्क्रीन के नीचे (या ऊपर) शेयर बटन ⬆ दबाएँ। न दिखे तो पहले पता बार के पास ⋯ दबाएँ।', s1c: 'पता बार के दाईं ओर शेयर बटन ⬆ दबाएँ।', s1o: 'किसी दूसरे ऐप के अंदर खुले ब्राउज़र से इसे नहीं जोड़ा जा सकता। गेम को Safari में खोलें, फिर शेयर ⬆ दबाएँ।', s1f: 'शेयर बटन ⬆ दबाएँ (कुछ ब्राउज़र में यह ☰ या ⋯ मेनू के अंदर होता है)। अगर [होम स्क्रीन में जोड़ें] न दिखे, तो गेम को Safari में खोलें।', s2: 'नीचे स्क्रॉल करें और [होम स्क्रीन में जोड़ें] दबाएँ।', s3: 'अगर [वेब ऐप के रूप में खोलें] दिखे, तो उसे चालू रहने दें और [जोड़ें] दबाएँ।', s4: 'होम स्क्रीन पर 🐕 탐지견 킁킁 आइकन से खोलें। हो गया!', ok: 'ठीक है' },
+    ar: { bar: 'ثبّتها على الشاشة الرئيسية لتفتح كتطبيق!', go: 'تثبيت', how: 'كيف؟', later: 'لاحقًا', thanks: '🎉 شكرًا على التثبيت! افتح اللعبة من أيقونة 🐕 탐지견 킁킁 على الشاشة الرئيسية', row: 'التثبيت على الشاشة الرئيسية',
+      sheetT: '📲 طريقة الإضافة إلى الشاشة الرئيسية', why: 'عند فتح اللعبة من أيقونة الشاشة الرئيسية تعمل بملء الشاشة ومن دون شريط العنوان.', s1: 'اضغط زر المشاركة ⬆ أسفل الشاشة (أو أعلاها). إن لم يظهر، اضغط أولًا ⋯ بجانب شريط العنوان.', s1c: 'اضغط زر المشاركة ⬆ يمين شريط العنوان.', s1o: 'لا يمكن الإضافة من متصفح مفتوح داخل تطبيق آخر. افتح اللعبة في Safari ثم اضغط مشاركة ⬆.', s1f: 'اضغط زر المشاركة ⬆ (في بعض المتصفحات يكون داخل قائمة ☰ أو ⋯). إن لم تجد [إضافة إلى الشاشة الرئيسية] فافتح اللعبة في Safari.', s2: 'مرّر للأسفل واضغط [إضافة إلى الشاشة الرئيسية].', s3: 'إذا ظهر [فتح كتطبيق ويب] فاتركه مفعّلًا واضغط [إضافة].', s4: 'افتح أيقونة 🐕 탐지견 킁킁 على الشاشة الرئيسية. انتهى!', ok: 'فهمت' },
+    vi: { bar: 'Cài lên màn hình chính, mở như ứng dụng!', go: 'Cài đặt', how: 'Xem cách', later: 'Để sau', thanks: '🎉 Cảm ơn bạn đã cài! Từ giờ hãy mở bằng biểu tượng 🐕 탐지견 킁킁 trên màn hình chính', row: 'Cài lên màn hình chính',
+      sheetT: '📲 Cách thêm vào màn hình chính', why: 'Mở bằng biểu tượng trên màn hình chính để chơi toàn màn hình, không có thanh địa chỉ.', s1: 'Chạm nút Chia sẻ ⬆ ở dưới (hoặc trên) màn hình. Không thấy? Chạm ⋯ cạnh thanh địa chỉ trước.', s1c: 'Chạm nút Chia sẻ ⬆ bên phải thanh địa chỉ.', s1o: 'Trình duyệt mở bên trong ứng dụng khác không thể thêm được. Hãy mở trò chơi bằng Safari rồi chạm Chia sẻ ⬆.', s1f: 'Chạm nút Chia sẻ ⬆ (ở một số trình duyệt, nút này nằm trong menu ☰ hoặc ⋯). Nếu không thấy [Thêm vào MH chính], hãy mở trò chơi bằng Safari.', s2: 'Kéo xuống và chạm [Thêm vào MH chính].', s3: 'Nếu thấy [Mở dưới dạng ứng dụng web], cứ để bật rồi chạm [Thêm].', s4: 'Mở biểu tượng 🐕 탐지견 킁킁 trên màn hình chính là xong!', ok: 'Đã hiểu' },
+    ja: { bar: 'ホーム画面に追加すると、アプリのようにすぐ開けます！', go: 'インストール', how: 'やり方', later: 'あとで', thanks: '🎉 インストールありがとうございます！これからはホーム画面の 🐕 탐지견 킁킁 アイコンから開けます', row: 'ホーム画面に追加',
+      sheetT: '📲 ホーム画面に追加する方法', why: 'ホーム画面のアイコンから開くと、アドレスバーなしの全画面で遊べます。', s1: '画面の下（または上）の共有ボタン ⬆ をタップします。見えないときは、先にアドレスバー横の ⋯ をタップします。', s1c: 'アドレスバー右の共有ボタン ⬆ をタップします。', s1o: 'ほかのアプリの中で開いたブラウザからは追加できません。Safari でゲームを開いて、共有 ⬆ をタップします。', s1f: '共有ボタン ⬆ をタップします（ブラウザによっては ☰ や ⋯ メニューの中にあります）。［ホーム画面に追加］がないときは、Safari でゲームを開きます。', s2: '下にスクロールして［ホーム画面に追加］をタップします。', s3: '［Webアプリとして開く］があれば、オンのまま［追加］をタップします。', s4: 'ホーム画面の 🐕 탐지견 킁킁 アイコンから開けば完了です！', ok: 'わかりました' },
+    ru: { bar: 'Добавь на главный экран — как приложение!', go: 'Установить', how: 'Как?', later: 'Позже', thanks: '🎉 Спасибо за установку! Открывай игру значком 🐕 탐지견 킁킁 на главном экране', row: 'Установить на главный экран',
+      sheetT: '📲 Как добавить на главный экран', why: 'Если открыть игру значком на главном экране, она будет на весь экран, без адресной строки.', s1: 'Нажми кнопку «Поделиться» ⬆ внизу (или вверху) экрана. Не видно? Сначала нажми ⋯ рядом с адресной строкой.', s1c: 'Нажми кнопку «Поделиться» ⬆ справа от адресной строки.', s1o: 'Из браузера внутри другого приложения добавить нельзя. Открой игру в Safari и нажми «Поделиться» ⬆.', s1f: 'Нажми кнопку «Поделиться» ⬆ (в некоторых браузерах она в меню ☰ или ⋯). Если нет пункта «На экран „Домой“», открой игру в Safari.', s2: 'Пролистай вниз и нажми «На экран „Домой“».', s3: 'Если видишь «Открыть как веб-приложение», оставь включённым и нажми «Добавить».', s4: 'Открой значок 🐕 탐지견 킁킁 на главном экране. Готово!', ok: 'Понятно' },
+  };
+  const pwL = () => (PW_TXT[lang] ? lang : 'en'), pwT = k => PW_TXT[pwL()][k] || PW_TXT.ko[k];
+  // ---------- 1. 서비스 워커 ----------
+  const pwScope = new URL('./', location.href).href;
+  const pwSwMode = (() => { try { if (location.protocol === 'file:' || !('serviceWorker' in navigator)) return 0; const q = new URLSearchParams(location.search).get('sw'); if (q === '0' || !PW_SW) return -1; return location.protocol === 'https:' || q === '1' ? 1 : 0; } catch (e) { return 0; } })();
+  const pwSwOff = () => { try { navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.filter(r => r.scope === pwScope).map(r => r.unregister()))).catch(() => { }); } catch (e) { }
+    // 저장소 지우기는 세 번(지금·2초·6초): 지우는 순간 이미 처리 중이던 요청이 저장소를 다시 만들었어도 치운다
+    const del = () => { try { if (window.caches) caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PW_CACHE)).map(k => caches.delete(k)))).catch(() => { }); } catch (e) { } };
+    del(); setTimeout(del, 2000); setTimeout(del, 6000); };
+  // 처음 방문: 이 페이지가 이미 받은 파일 목록을 서비스 워커에 보내, 없는 것만 저장하게 한다 (다음 번에 오프라인으로도 시작)
+  const pwWarm = () => { try { navigator.serviceWorker.ready.then(reg => { const w = reg.active; if (!w) return;
+    const urls = [location.href, pwScope, pwScope + 'manifest.webmanifest', pwScope + 'icon-192.png']; for (const e of performance.getEntriesByType('resource')) if (e && e.name && urls.indexOf(e.name) < 0) urls.push(e.name);
+    w.postMessage({ type: 'k9pw-warm', urls: urls.slice(0, 400) }); }).catch(() => { }); } catch (e) { } };
+  if (pwSwMode === -1) pwSwOff();
+  else if (pwSwMode === 1) {
+    const go = () => { try { navigator.serviceWorker.register('sw.js', { scope: './' }).then(() => { setTimeout(pwWarm, 1500); setTimeout(pwWarm, 20000); }).catch(() => { }); } catch (e) { } };
+    if (document.readyState === 'complete') setTimeout(go, 300); else addEventListener('load', () => setTimeout(go, 300), { once: true });
+  }
+  // ---------- 2. 설치 권유 ----------
+  const pwUA = navigator.userAgent, pwIOS = /iPhone|iPad|iPod/.test(pwUA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // 아이폰 안내 1단계: s = 사파리, c = iOS 크롬, f = 그 밖의 브라우저(파이어폭스·엣지·웨일 등, iOS 16.4+ 는 공유 메뉴로 추가 가능), o = 다른 앱 안의 브라우저(추가 불가 → 사파리로)
+  const pwIOSKind = /CriOS/.test(pwUA) ? 'c' : /NAVER|KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|DaumApps|everytimeApp|Threads|\bLine\//.test(pwUA) ? 'o' : /FxiOS|EdgiOS|Whale|OPiOS|OPT\/|YaBrowser|DuckDuckGo|Brave/.test(pwUA) ? 'f' : 's';
+  const pwPhone = isMobile || pwIOS;
+  // 앱 안 브라우저(카톡·인스타 등)는 게임이 이미 따로 다룬다(바깥 브라우저로 넘기기·화면 돌리기) → 막대는 저절로 띄우지 않는다 (☰ 의 📲 는 남김)
+  const pwInApp = /Instagram|FBAN|FBAV|FB_IAB|KAKAOTALK|NAVER\(inapp|everytimeApp|DaumApps|Threads|; wv\)|\bLine\//i.test(pwUA);
+  // 앱(홈 화면)으로 열렸는가: 브라우저에서 전체 화면 버튼(goFull)을 누른 것은 앱이 아니다
+  const pwApp = () => { try { return !!navigator.standalone || matchMedia('(display-mode: standalone)').matches || (matchMedia('(display-mode: fullscreen)').matches && !document.fullscreenElement && !document.webkitFullscreenElement); } catch (e) { return false; } };
+  const pwMemo = (() => { try { const m = JSON.parse(localStorage.getItem(PW_KEY) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } })();
+  const pwSave = () => { try { localStorage.setItem(PW_KEY, JSON.stringify(pwMemo)); } catch (e) { } };
+  const pwAutoOk = () => !pwMemo.done && (pwMemo.n || 0) < 3 && Date.now() >= (pwMemo.until || 0);
+  let pwBip = null, pwBar = null, pwRowEl = null, pwSheet = null, pwShownLang = '', pwCalmN = 0, pwPend = 0;
+  const pwT0 = performance.now();
+  addEventListener('beforeinstallprompt', e => { try { e.preventDefault(); } catch (x) { } pwBip = e; pwRow(); });
+  addEventListener('appinstalled', () => { const first = !pwMemo.done; pwMemo.done = 1; pwSave(); pwBip = null; pwHide(); pwRow(); if (first) pwThanks(); });
+  // 고마움 알림: 게임 알림(toast)은 시작 화면에서는 보이지 않으므로, 시작 화면에서는 가리는 것이 없는 자리에 잠깐 직접 띄운다
+  const pwThanks = () => { const msg = pwT('thanks'); try { if (!pwVis('startScreen')) { toast(msg); return; } pwCss(); const old = $('pwNote'); if (old) old.remove();
+      const n = document.createElement('div'); n.id = 'pwNote'; n.className = 'notr'; n.setAttribute('role', 'status'); n.dir = pwL() === 'ar' ? 'rtl' : 'ltr'; n.lang = pwL(); n.textContent = msg; document.body.appendChild(n);
+      if (!pwSpot(n, 'start')) { n.remove(); return; } setTimeout(() => { n.style.opacity = '0'; setTimeout(() => n.remove(), 400); }, 5000); } catch (e) { } };
+  const pwCss = () => { if ($('pwCss')) return; const s = document.createElement('style'); s.id = 'pwCss'; s.textContent =
+    '#pwBar{position:fixed;z-index:65;display:flex;align-items:center;gap:8px;box-sizing:border-box;max-width:calc(100vw - 12px - var(--sl) - var(--sr));min-height:46px;padding:3px 4px 3px 6px;border-radius:14px;background:#13335a;color:#fff;border:2px solid #f4c542;box-shadow:0 4px 14px rgba(0,0,0,.4);font-family:"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;font-size:13.5px;line-height:1.25;pointer-events:auto;touch-action:manipulation;opacity:0;transition:opacity .25s}' +
+    '#pwBar.on{opacity:1}#pwBar img{width:34px;height:34px;border-radius:9px;flex:none}#pwBar .pwTx{max-width:min(250px,36vw);font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
+    '#pwBar button,#pwSheet button{min-height:40px;min-width:44px;padding:0 12px;border-radius:10px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;flex:none;white-space:nowrap;touch-action:manipulation}' +
+    '#pwBar .pwGo,#pwSheet .pwOk{background:#f4c542;color:#173a5e;border:0;box-shadow:0 3px 0 #b88a10}#pwBar .pwNo{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.55)}' +
+    '#pwSheet{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(8,18,28,.72);padding:max(8px,var(--st)) max(10px,var(--sr)) max(8px,var(--sb)) max(10px,var(--sl));box-sizing:border-box}' +
+    '#pwSheet .pwCard{background:#fffaf0;color:#2b2b2b;border-radius:16px;border:3px solid #f4c542;max-width:min(560px,94vw);max-height:100%;overflow:auto;padding:12px 16px;box-sizing:border-box;font-family:"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;font-size:14px;line-height:1.5}' +
+    '#pwSheet h3{margin:0 0 4px;color:#173a5e;font-size:17px}#pwSheet p{margin:0 0 6px}#pwSheet ol{margin:0 0 8px;padding-inline-start:22px}#pwSheet li{margin:3px 0}#pwSheet .pwRowB{text-align:center}' +
+    '#pwNote{position:fixed;z-index:66;box-sizing:border-box;max-width:calc(100vw - 16px - var(--sl) - var(--sr));padding:8px 14px;border-radius:14px;background:#13335a;color:#fff;border:2px solid #f4c542;box-shadow:0 4px 14px rgba(0,0,0,.4);font-family:"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;font-size:14px;font-weight:700;line-height:1.3;pointer-events:none;transition:opacity .35s}' +
+    '#topbar>#tbInstall.hidden{display:none!important}#topbar>#tbInstall{min-width:40px;min-height:40px;width:auto!important;max-width:min(260px,46vw);padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px!important;font-weight:700;font-family:"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif}#tbInstall .pwRl{font-size:13px}';
+    document.head.appendChild(s); };
+  const pwVisEl = e => { if (!e || e.classList.contains('hidden') || !e.getClientRects().length) return false; const cs = getComputedStyle(e); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > .05; };
+  const pwVis = id => pwVisEl($(id));
+  // 조용한 화면인가 (플레이·대화·다른 창이 떠 있으면 아니다)
+  const PW_CALM_IDS = ['startScreen', 'login', 'maps', 'mpanel', 'clear'];
+  const pwCalm = () => {
+    if (document.hidden || pwSheet || document.documentElement.classList.contains('rot') || ['play', 'dialog', 'intro', 'dead', 'intel', 'photo', 'howto', 'cowlv'].includes(state)) return '';
+    for (const id of ['rotateMsg', 'loadingScreen', 'intentModal', 'pvModal', 'howto', 'dlg', 'rank', 'intel', 'cowLv', 'win', 'rotSheet']) if (pwVis(id)) return '';
+    // 이름을 모르는 창(다른 패키지가 나중에 더한 대화 창 등): 조용한 화면 다섯 개가 아닌 .overlay · role=dialog · aria-modal 이 떠 있으면 아니다
+    for (const e of document.querySelectorAll('.overlay,[role=dialog],[aria-modal="true"]')) if (e !== pwSheet && !PW_CALM_IDS.includes(e.id) && pwVisEl(e)) return '';
+    if (pwVis('startScreen')) return pwIOS && pwVis('iosTip') ? '' : 'start'; // 아이폰 시작 화면은 이미 노란 안내(#iosTip)가 있다: 권유는 한 화면에 하나
+    if (pwVis('clear')) return 'clear';
+    if (pwVis('mpanel')) { const p = $('mpanel').dataset.p; return p === 'map' || p === 'char' ? 'm-' + p : ''; }
+    if (pwVis('maps')) return 'maps';
+    if (pwVis('login') && state === 'login') return 'login';
+    return '';
+  };
+  // 가리면 안 되는 것들: 지금 화면의 버튼·입력칸·체크박스·맵 카드·안내 + HUD·알림 (뒤에 깔린 다른 화면의 것은 세지 않는다)
+  const PW_ROOT = { start: 'startScreen', login: 'login', maps: 'maps', 'm-map': 'mpanel', 'm-char': 'mpanel', clear: 'clear' };
+  const PW_PROT = 'button,input,select,textarea,label,a[href],summary,[role=radio],[role=button],.hubtile,.langbtn,#iosTip,.ss-title,.ss-note,.ss-intent,h1,h2,h3,.sub,.mphead,#clrStamp';
+  const PW_PROT_ALL = '#toast,#quest,#mmwrap,#topbar,#joy,.tbtn,#bars';
+  const pwProt = scr => { const out = [], root = $(PW_ROOT[scr] || '') || null, els = [...(root ? root.querySelectorAll(PW_PROT) : []), ...document.querySelectorAll(PW_PROT_ALL)];
+    for (const el of els) { if (pwBar && pwBar.contains(el)) continue; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) continue;
+      const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || (el.id === 'toast' && +cs.opacity < .1)) continue; out.push(r); } return out; };
+  const pwHit = (a, b, m) => a.left < b.right + m && b.left < a.right + m && a.top < b.bottom + m && b.top < a.bottom + m;
+  // 가운데 자리는 left:0;right:0;margin:auto (left:50% 로 두면 막대 너비가 화면 절반으로 묶여 글이 잘린다)
+  const PW_POS = { bc: 'bottom:calc(5px + var(--sb));left:0;right:0;margin:0 auto;width:max-content', tc: 'top:calc(5px + var(--st));left:0;right:0;margin:0 auto;width:max-content', bl: 'bottom:calc(5px + var(--sb));left:calc(6px + var(--sl))', br: 'bottom:calc(5px + var(--sb));right:calc(6px + var(--sr))', tl: 'top:calc(5px + var(--st));left:calc(6px + var(--sl))', tr: 'top:calc(5px + var(--st));right:calc(6px + var(--sr))' };
+  const pwMake = () => { if (pwBar) return pwBar; pwCss(); const b = document.createElement('div'); b.id = 'pwBar'; b.className = 'notr'; b.setAttribute('role', 'region');
+    b.innerHTML = '<span class="pwTx"></span><button type="button" class="pwGo"></button><button type="button" class="pwNo"></button>';
+    // 아이콘 그림: 파일로 연 한 장짜리 복사본(file:)에는 그림 파일이 없을 수 있다 → file: 에서는 넣지 않고, 못 읽으면 지운다(깨진 그림 대신 글만)
+    if (location.protocol !== 'file:') { const im = document.createElement('img'); im.alt = ''; im.onerror = () => im.remove(); im.src = 'icon-192.png'; b.prepend(im); }
+    b.querySelector('.pwGo').addEventListener('click', () => pwAct('bar'));
+    b.querySelector('.pwNo').addEventListener('click', () => { pwRefuse(); pwHide(); });
+    document.body.appendChild(b); return pwBar = b; };
+  const pwFill = () => { if (!pwBar) return; pwShownLang = lang; pwBar.dir = pwL() === 'ar' ? 'rtl' : 'ltr'; pwBar.lang = pwL(); pwBar.setAttribute('aria-label', pwT('row'));
+    pwBar.querySelector('.pwTx').textContent = pwT('bar'); pwBar.querySelector('.pwGo').textContent = pwBip ? pwT('go') : pwT('how'); pwBar.querySelector('.pwNo').textContent = pwT('later'); };
+  // 자리 고르기: 아래 가운데 → 위 가운데 → 네 귀퉁이 중 아무것도 가리지 않는 첫 자리. 없으면 이번에는 띄우지 않는다
+  const pwSpot = (el, scr) => { el.style.visibility = 'hidden'; const prot = pwProt(scr);
+    for (const k of Object.keys(PW_POS)) { el.style.cssText = 'visibility:hidden;' + PW_POS[k]; const r = el.getBoundingClientRect();
+      if (r.width < 40 || r.left < 0 || r.top < 0 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5) continue;
+      if (!prot.some(p => pwHit(p, r, 4))) { el.style.visibility = ''; return k; } }
+    el.style.cssText = 'display:none'; return ''; };
+  const pwPlace = scr => { const b = pwMake(); pwFill(); const k = pwSpot(b, scr || pwCalm()); b.dataset.pos = k; return k; };
+  const pwHide = () => { if (pwBar) { pwBar.classList.remove('on'); pwBar.style.cssText = 'display:none'; pwBar.dataset.pos = ''; } };
+  const pwShown = () => !!(pwBar && pwBar.dataset.pos);
+  const pwRefuse = () => { pwMemo.n = (pwMemo.n || 0) + 1; pwMemo.until = Date.now() + 7 * PW_DAY; pwSave(); };
+  // 설치: 안드로이드는 이 탭 안에서 바로 prompt(), 아이폰은 안내 창
+  const pwAct = from => { if (pwBip) { const e = pwBip; pwBip = null; pwHide(); pwRow(); try { const p = e.prompt(); if (p && p.catch) p.catch(() => { }); } catch (x) { }
+      Promise.resolve(e.userChoice).then(c => { if (c && c.outcome === 'accepted') { const first = !pwMemo.done; pwMemo.done = 1; pwSave(); if (first) pwThanks(); } else pwRefuse(); pwRow(); }).catch(() => { }); }
+    else if (pwIOS) { pwHide(); pwMemo.until = Math.max(pwMemo.until || 0, Date.now() + 7 * PW_DAY); pwSave(); pwOpenSheet(); } };
+  const pwOpenSheet = () => { if (pwSheet) return; pwCss(); const L = pwL(), s = document.createElement('div'); s.id = 'pwSheet'; s.className = 'notr'; s.dir = L === 'ar' ? 'rtl' : 'ltr'; s.lang = L; s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true');
+    const li = k => '<li>' + esc(pwT(k)) + '</li>';
+    s.innerHTML = '<div class="pwCard"><h3>' + esc(pwT('sheetT')) + '</h3><p>' + esc(pwT('why')) + '</p><ol>' + li(pwIOSKind === 'c' ? 's1c' : pwIOSKind === 'o' ? 's1o' : pwIOSKind === 'f' ? 's1f' : 's1') + li('s2') + li('s3') + li('s4') + '</ol><div class="pwRowB"><button type="button" class="pwOk">' + esc(pwT('ok')) + '</button></div></div>';
+    const close = () => { if (pwSheet) { pwSheet.remove(); pwSheet = null; } };
+    // 바깥(어두운 곳)을 눌러 닫기: 손가락이 바깥에서 눌렸을 때만. 창을 연 그 탭의 뒤늦은 click(☰ 📲 는 손가락이 닿는 순간 눌러진다)이 바깥에 떨어져 창이 바로 닫히지 않게
+    let downOut = false; s.addEventListener('pointerdown', e => { downOut = e.target === s; });
+    s.querySelector('.pwOk').addEventListener('click', close); s.addEventListener('click', e => { if (e.target === s && downOut) close(); downOut = false; });
+    document.body.appendChild(s); pwSheet = s; };
+  // ☰ 메뉴의 📲 줄 (설치할 수 있을 때만, 앱으로 열었으면 숨김)
+  const pwRow = () => { try { const tb = $('topbar'); if (!tb) return;
+      if (!pwRowEl) { pwCss(); const b = document.createElement('button'); b.id = 'tbInstall'; b.type = 'button'; b.className = 'notr hidden'; b.innerHTML = '📲<span class="pwRl"></span>';
+        // 터치: 메뉴 버튼은 손가락이 닿을 때(pointerdown) 눌러지는데, 그때는 브라우저가 설치 창을 허락하지 않는다 → 손을 뗄 때(pointerup) 연다
+        b.addEventListener('click', () => { if (pwBip && navigator.userActivation && !navigator.userActivation.isActive) { pwPend = performance.now(); return; } tb.classList.remove('open'); pwAct('row'); });
+        b.addEventListener('pointerup', () => { if (pwPend && performance.now() - pwPend < 3000) { pwPend = 0; tb.classList.remove('open'); pwAct('row'); } });
+        // 메뉴의 맨 끝(펼친 메뉴의 가장 왼쪽 줄 아래)에 글이 보이는 줄로 둔다: 넓어져도 ☰ 과 다른 단추는 제자리
+        tb.appendChild(b); pwRowEl = b; }
+      const can = !pwApp() && (!!pwBip || pwIOS);
+      pwRowEl.classList.toggle('hidden', !can); pwRowEl.title = pwT('row'); pwRowEl.setAttribute('aria-label', pwT('row'));
+      pwRowEl.dir = pwL() === 'ar' ? 'rtl' : 'ltr'; pwRowEl.lang = pwL(); pwRowEl.querySelector('.pwRl').textContent = ' ' + pwT('row'); } catch (e) { } };
+  // 1초마다: 권유를 띄울 때인지 본다 (플레이 중에는 거의 아무것도 하지 않는다)
+  const pwTick = () => { try {
+    if (pwRowEl && pwRowEl.title !== pwT('row')) pwRow();
+    const want = pwPhone && !pwInApp && !pwApp() && (pwBip || pwIOS) && pwAutoOk();
+    const calm = want ? pwCalm() : '';
+    if (!calm) { pwCalmN = 0; if (pwShown()) pwHide(); return; }
+    pwCalmN++;
+    if (pwShown()) { if (pwShownLang !== lang || pwBar.dataset.scr !== calm) { pwBar.dataset.scr = calm; pwPlace(calm); return; } const r = pwBar.getBoundingClientRect(); if (pwProt(calm).some(p => pwHit(p, r, 4))) pwPlace(calm); return; }
+    if (pwCalmN < 2 || performance.now() - pwT0 < 4000) return;
+    if (pwPlace(calm)) { pwBar.dataset.scr = calm; requestAnimationFrame(() => pwBar && pwBar.classList.add('on')); pwWatch(); }
+  } catch (e) { } };
+  setInterval(() => { pwTick(); pwWatch(); }, 1000);
+  // 막대가 떠 있는 동안에는 화면이 바뀌는 순간(PLAY → 접속 화면, 새 창이 열림 등) 바로 다시 본다: 1초를 기다리면 그사이 다음 화면의 단추를 가릴 수 있다
+  // (막대가 없을 때·플레이 중에는 지켜보지 않는다. PW 자신의 요소가 바뀐 것은 세지 않는다)
+  let pwMo = null, pwQ = 0;
+  const pwQuick = () => { pwQ = 0; try { if (!pwShown()) return; const c = pwCalm(); if (!c) { pwHide(); pwCalmN = 0; return; }
+    if (pwBar.dataset.scr !== c) { pwBar.dataset.scr = c; if (!pwPlace(c)) pwCalmN = 0; return; } const r = pwBar.getBoundingClientRect(); if (pwProt(c).some(p => pwHit(p, r, 4))) pwPlace(c); } catch (e) { } };
+  const pwWatch = () => { try { if (!window.MutationObserver) return; if (pwShown()) { if (!pwMo) { pwMo = new MutationObserver(ms => { if (pwQ) return; for (const m of ms) { const t = m.target; if ((pwBar && pwBar.contains(t)) || (t.id === 'pwNote') || (t.closest && t.closest('#pwNote,#pwSheet'))) continue; pwQ = requestAnimationFrame(pwQuick); setTimeout(() => { if (pwQ) { cancelAnimationFrame(pwQ); pwQuick(); } }, 100); return; } });
+          pwMo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open'] }); } }
+    else if (pwMo) { pwMo.disconnect(); pwMo = null; } } catch (e) { } };
+  addEventListener('scroll', () => { if (pwShown()) { const c = pwCalm(), r = pwBar.getBoundingClientRect(); if (!c) pwHide(); else if (pwProt(c).some(p => pwHit(p, r, 4))) pwPlace(c); } }, { capture: true, passive: true });
+  addEventListener('resize', () => { if (pwShown()) setTimeout(() => { if (pwShown()) pwPlace(); }, 120); });
+  try { EV.on('lang', () => { if (pwShown()) pwPlace(); if (pwRowEl) pwRow(); }, 'pw'); } catch (e) { }
+  pwRow();
+  // 아이폰 시작 화면의 노란 안내(#iosTip): 알림창(alert) 대신 8개 언어 안내 창을 연다 (안내 문구와 보이는 조건은 그대로)
+  try { const tip = $('iosTip'); if (pwIOS && tip && tip.style.display === 'block') tip.onclick = () => pwOpenSheet(); } catch (e) { }
+  if (DEVHOST) window.__pw = { get memo() { return { ...pwMemo }; }, get bip() { return !!pwBip; }, calm: pwCalm, shown: pwShown, get pos() { return pwBar ? pwBar.dataset.pos || '' : ''; }, tick: pwTick, get pending() { return !!pwQ; }, app: pwApp, prot: () => pwProt(pwCalm()).length, sheet: () => !!pwSheet, swMode: pwSwMode, get phone() { return pwPhone; }, ios: pwIOS, inApp: pwInApp };
+}
+// ===== [PW END] =====
 //
 //
 //
