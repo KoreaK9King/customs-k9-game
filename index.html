@@ -1081,7 +1081,7 @@ const mr = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(rnd() * a.length)];
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const BUILD = '20261205-0438';
+const BUILD = '20261205-1144';
 // 새 버전이 올라왔으면(휴대폰 캐시 포함) 자동으로 새로 불러온다 · 작은 version.json 만 확인한다 (BUILD 를 바꾸면 version.json 의 build 도 같은 값으로!)
 // 처음 화면·접속 화면·맵 고르기 화면에서만 새로 불러온다 (일시정지한 판·작전 중·입력 중이면 기다린다)
 window.__checkUpdate = async (quiet) => { try {
@@ -7871,7 +7871,7 @@ $('shop').addEventListener('click', e => {
   const b = e.target.closest('.shopbtn'); if (!b || b.disabled) return;
   const U = SHOP_UPG.find(x => x[0] === b.dataset.k); if (!U) return; upSync();
   const lv = wallet.up2[U[0]] || 0, [n, c] = upAfford(U, Math.max(1, Math.min(UP_K, Math.floor(+b.dataset.n) || 1)), wallet.coins); if (!n) return;
-  wallet.coins -= c; wallet.up2[U[0]] = lv + n; upSync(); store.set(walletKey(), wallet); EV.emit('upgrade', { k: U[0], lv: lv + n, cost: c, n, from: lv }); try { cloudSave(); } catch { } SFX.found(); toast(U[1] + ' Lv' + (lv + n) + ' 업그레이드!'); renderShop(); hubSubs();
+  wallet.coins -= c; wallet.up2[U[0]] = lv + n; upSync(); store.set(walletKey(), wallet); EV.emit('upgrade', { k: U[0], lv: lv + n, cost: c, n, from: lv }); /* 서버 저장은 store.set → cloudTouch 가 모아서 한 번만 보낸다 (연달아 눌러도 요청 1번) */ SFX.found(); toast(U[1] + ' Lv' + (lv + n) + ' 업그레이드!'); renderShop(); hubSubs();
 });
 // 사진 모드
 let photoPose = 4.1, photoDir = 0;
@@ -9116,8 +9116,10 @@ const CLOUD_KEYS = ['k9quest:', 'k9prog:', 'k9wallet:', 'k9ach:', 'k9bag:', 'k9d
 const CLOUD_MERGE = {};   // { 'k9xxx:': (local, cloud, id) => merged } — cloudLoad() 가 등록된 기록을 이 함수로 합친다 (퀘스트·던전)
 let cloudT = null, cloudBusy = false, cloudOk = false; // cloudOk: 이번 접속에서 클라우드 기록을 읽었거나 아직 없다는 것을 확인했을 때만 저장한다
 function cloudPack() { const id = playerId, o = { v: 1, t: Date.now(), lang }; for (const k of CLOUD_KEYS) o[k] = store.get(k + id, null); return o; }
-function cloudTouch(k) { if (!playerPw || !serverOn() || !playerId || playerId.startsWith('guest_')) return; if (!CLOUD_KEYS.some(p => k === p + playerId)) return; clearTimeout(cloudT); cloudT = setTimeout(cloudSave, 2500); }
-async function cloudSave() { if (!playerPw || !serverOn() || cloudBusy || !cloudOk) return; try { await rpc('save_data', { p_id: playerId, p_pw: playerPw, p_data: cloudPack() }); } catch { } }
+function cloudTouch(k) { if (!playerPw || !serverOn() || !playerId || playerId.startsWith('guest_')) return; if (!CLOUD_KEYS.some(p => k === p + playerId)) return; clearTimeout(cloudT); cloudT = setTimeout(() => { cloudT = null; cloudSave(); }, 2500); }
+async function cloudSave(keep) { if (!playerPw || !serverOn() || cloudBusy || !cloudOk) return; try { const body = { p_id: playerId, p_pw: playerPw, p_data: cloudPack() }; await (keep === true ? fetch(RANK_CFG.url + '/rest/v1/rpc/save_data', { method: 'POST', headers: sbHeaders(), body: JSON.stringify(body), keepalive: true }) : rpc('save_data', body)); } catch { } }
+// 화면을 내리거나 탭을 닫을 때: 기다리던 저장이 있으면 바로 보낸다 (keepalive: 페이지가 닫혀도 요청이 끝까지 간다)
+document.addEventListener('visibilitychange', () => { if (document.hidden && cloudT) { clearTimeout(cloudT); cloudT = null; cloudSave(true); } });
 async function cloudLoad(id, pw, freshDevice) {
   try {
     const r = await rpc('load_data', { p_id: id, p_pw: pw }); if (!r.ok) return null; const txt = await r.text(), d = txt ? JSON.parse(txt) : null; if (!d || !d.v) { cloudOk = true; try { localStorage.removeItem('k9miss:' + id); } catch { } return false; }
