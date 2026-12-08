@@ -335,8 +335,10 @@ body.touch #joy{bottom:calc(64px + var(--sb))}
  body.touch #bBone{right:calc(100px + var(--sr));bottom:calc(92px + var(--sb));width:52px;height:52px;font-size:22px}
 }
 #pvMore{display:block;list-style:none;background:var(--navy);color:#fff!important;border-radius:10px;padding:8px 12px;margin:6px 0;text-align:center;font-size:14px;box-shadow:0 3px 0 #0b1f33}#pvMore::-webkit-details-marker{display:none}#pvMore::before{content:"📖 "}#pvMore::after{content:" (눌러서 읽기) ▼";font-size:12px;opacity:.85}details[open]>#pvMore::after{content:" ▲ 접기"}#pvMore:active{transform:translateY(2px);box-shadow:none}
-#startScreen{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#2b6fb0 0%,#173a5e 55%,#0b1f33 100%);text-align:center;font-family:Jua,sans-serif;color:#fff;padding:12px;box-sizing:border-box}
+#startScreen{position:fixed;inset:0;z-index:60;display:flex;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#2b6fb0 0%,#173a5e 55%,#0b1f33 100%);text-align:center;font-family:Jua,sans-serif;color:#fff;padding:12px max(12px,var(--sr)) 12px max(12px,var(--sl));box-sizing:border-box;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#startScreen>.ss-in{margin:auto 0}/* 가운데 정렬은 auto 여백으로: 화면보다 길면 위가 잘리지 않고 위에서부터 스크롤된다 */
 #startScreen.hidden{display:none}
+#iosTip{background:#f4c542;color:#173a5e;font-weight:700;border-radius:12px;padding:8px 12px;font-size:min(3.6vw,16px);box-shadow:0 4px 0 #b88a10}
 .ss-logo{max-height:64px;max-width:50vw;margin-bottom:6px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
 .ss-sub{font-size:min(3.4vw,20px);color:#f4c542;letter-spacing:.04em}
 .ss-title{font-size:min(13vw,96px);text-shadow:0 6px 0 #0b1f33,0 0 28px rgba(0,0,0,.45);margin:4px 0}
@@ -354,7 +356,11 @@ body.touch #joy{bottom:calc(64px + var(--sb))}
 .im-sign{text-align:right;font-weight:700;color:#13335a;margin:6px 0 10px}#btnIntentOk{display:block;margin:0 auto;border:3px solid #13335a;border-radius:12px;background:#ffd54f;color:#13335a;font-family:Jua,sans-serif;font-size:20px;padding:8px 28px;cursor:pointer}
 @media (orientation:landscape) and (max-height:540px){.ss-intent{font-size:12.5px;padding:5px 10px;margin:2px auto 6px}.im-card{font-size:13px;line-height:1.5;padding:10px 16px;max-width:min(760px,100%)}.im-card h2{font-size:18px;margin:0 0 4px}.im-card ul{display:flex;flex-wrap:wrap;gap:0 14px}.im-card p{margin:4px 0}#btnIntentOk{font-size:16px;padding:5px 22px}.im-sign{margin:2px 0 6px}}
 .ss-note{margin-top:14px;font-family:'Noto Sans KR',sans-serif;font-size:min(3.2vw,15px);opacity:.9}
-@media (orientation:landscape) and (max-height:540px){.ss-logo{max-height:40px}.ss-title{font-size:min(9vh,64px);margin:0}.ss-run{height:44px;margin-bottom:6px}.ss-dog{font-size:32px}.ss-bag{font-size:26px}#btnStart{font-size:24px;padding:8px 34px}.ss-note{margin-top:8px}}
+@media (orientation:landscape) and (max-height:540px){.ss-logo{max-height:40px}.ss-title{font-size:min(9vh,64px);font-size:min(9svh,64px);margin:0}.ss-run{height:44px;margin-bottom:6px}.ss-dog{font-size:32px}.ss-bag{font-size:26px}#btnStart{font-size:24px;padding:8px 34px}.ss-note{margin-top:8px}}
+/* 낮은 가로 화면(주소창이 보이는 아이폰 사파리 등): 시작 화면을 화면 높이에 맞춰 줄인다 (그래도 넘치면 위에서부터 스크롤) */
+@media (orientation:landscape) and (max-height:400px){.ss-run{height:32px}.ss-dog{font-size:28px}.ss-bag{font-size:22px}.ss-note{margin-top:6px}#iosTip{font-size:14px;padding:6px 12px}#iosTip:lang(ko){word-break:keep-all}}
+@media (orientation:landscape) and (max-height:384px){#startScreen{padding-top:8px;padding-bottom:8px}.ss-sub{font-size:min(3vw,15px)}.ss-title{font-size:min(10vh,44px);font-size:min(10svh,44px)}.ss-run{height:32px;margin-bottom:4px}.ss-dog{font-size:24px}.ss-bag{font-size:20px}.ss-intent{font-size:12px;line-height:1.4;padding:4px 10px;margin:2px auto 8px}#btnIntent{padding:2px 10px}#btnStart{font-size:22px;padding:6px 32px}.ss-note{margin-top:8px;font-size:min(3vw,13px)}#iosTip{font-size:13px;line-height:1.35;padding:6px 12px}}
+@media (orientation:landscape) and (max-height:344px){.ss-run{display:none}.ss-title{margin-bottom:4px}}
 #loadingScreen{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#21578c 0%,#122f4d 60%,#0b1f33 100%);color:#fff;text-align:center;font-family:Jua,sans-serif;padding:16px;box-sizing:border-box}
 #loadingScreen.hidden{display:none}
 /* 맵 선택 허브: 타일을 누르면 창(#mpanel)으로 연다 */
@@ -821,7 +827,7 @@ html body #toast#toast.tpan{top:auto!important;bottom:calc(8px + var(--sb))!impo
   <div class="ss-intent">💌 어린이 여러분을 마약과 위험한 물건으로부터 지키고 싶은 마음으로 만들었어요 <button id="btnIntent" type="button">만든 사람의 편지 보기</button></div>
   <button id="btnStart" type="button" disabled>⏳ 불러오는 중…</button>
   <div class="ss-note">📱 휴대폰은 <b>가로 화면</b>으로 플레이해요 · 소리를 켜면 더 재밌어요 🔊</div>
-  <div class="ss-note" id="iosTip" style="display:none;background:#f4c542;color:#173a5e;font-weight:700;border-radius:12px;padding:8px 12px;font-size:min(3.6vw,16px);box-shadow:0 4px 0 #b88a10">📲 <b>화면을 꽉 차게</b> 하려면: 사파리 아래 <b>공유(⬆)</b> → <b>홈 화면에 추가</b> → 홈 화면의 <b>탐지견 킁킁</b> 아이콘으로 실행하세요</div>
+  <div class="ss-note" id="iosTip" style="display:none">📲 <b>화면을 꽉 차게</b> 하려면: 사파리 아래 <b>공유(⬆)</b> → <b>홈 화면에 추가</b> → 홈 화면의 <b>탐지견 킁킁</b> 아이콘으로 실행하세요</div>
  </div>
 </div>
 <div id="intentModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="intentTitle"><div class="im-card">
@@ -852,9 +858,9 @@ html body #toast#toast.tpan{top:auto!important;bottom:calc(8px + var(--sb))!impo
     if (n !== t) r.media.mediaText = n; }
     // vh·vw 단위도 서로 바꾼다 (안 바꾸면 창 높이가 세로 화면 기준으로 커져서 아래쪽 버튼이 잘린다)
     const walk = rs => { for (const r of rs) { if (r.cssRules) walk(r.cssRules); const st = r.style; if (!st) continue;
-      for (let k = st.length - 1; k >= 0; k--) { const p = st[k], v = st.getPropertyValue(p); if (!/\dd?v[hw]\b/.test(v)) continue; st.setProperty(p, v.replace(/(\dd?v)([hw])\b/g, (m, a, b) => a + (b === 'h' ? 'w' : 'h')), st.getPropertyPriority(p)); } } };
+      for (let k = st.length - 1; k >= 0; k--) { const p = st[k], v = st.getPropertyValue(p); if (!/\d[sld]?v[hw]\b/.test(v)) continue; st.setProperty(p, v.replace(/(\d[sld]?v)([hw])\b/g, (m, a, b) => a + (b === 'h' ? 'w' : 'h')), st.getPropertyPriority(p)); } } };
     for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch { } }
-    for (const el of document.querySelectorAll('[style*="vh"],[style*="vw"]')) el.style.cssText = el.style.cssText.replace(/(\dd?v)([hw])\b/g, (m, a, b) => a + (b === 'h' ? 'w' : 'h')); } };
+    for (const el of document.querySelectorAll('[style*="vh"],[style*="vw"]')) el.style.cssText = el.style.cssText.replace(/(\d[sld]?v)([hw])\b/g, (m, a, b) => a + (b === 'h' ? 'w' : 'h')); } };
   const fit = () => {
     if (typing && on) return; // 입력 중엔 키보드 때문에 높이가 줄어도 크기를 그대로 둔다 (가로 화면 유지)
     const should = want && coarse.matches && innerHeight > innerWidth;
@@ -1081,7 +1087,7 @@ const mr = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(rnd() * a.length)];
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const BUILD = '20261207-1432';
+const BUILD = '20261208-0309';
 // 새 버전이 올라왔으면(휴대폰 캐시 포함) 자동으로 새로 불러온다 · 작은 version.json 만 확인한다 (BUILD 를 바꾸면 version.json 의 build 도 같은 값으로!)
 // 처음 화면·접속 화면·맵 고르기 화면에서만 새로 불러온다 (일시정지한 판·작전 중·입력 중이면 기다린다)
 window.__checkUpdate = async (quiet) => { try {
@@ -9245,7 +9251,20 @@ const badWord = v => { const n = String(v || '').toLowerCase().replace(/[\s0-9_.
     // 아이폰은 사파리·크롬 모두 웹사이트가 주소창을 숨길 수 없다 → 홈 화면 아이콘(웹 앱)으로 열어야 전체 화면
     const tip = $('iosTip'), ua = navigator.userAgent, chrome = /CriOS/.test(ua), other = /FxiOS|EdgiOS|NAVER|Whale/.test(ua);
     tip.style.display = 'block'; tip.style.cursor = 'pointer';
-    tip.innerHTML = '📲 <b>주소창 없이 꽉 찬 화면</b>으로 하려면: ' + (other ? '<b>Safari</b>로 열고 → <b>공유(⬆)</b>' : chrome ? '주소창 오른쪽 <b>공유(⬆)</b>' : '사파리 <b>공유(⬆)</b> (안 보이면 주소창 옆 <b>⋯</b>)') + ' → <b>홈 화면에 추가</b> → 홈 화면의 <b>탐지견 킁킁</b> 아이콘으로 실행! <u>자세히</u>';
+    // 안내 문장은 언어마다 통째로 쓴다 (조각 번역은 낱말이 붙고 어색했다). 홈 화면 아이콘 이름은 어느 언어든 '탐지견 킁킁' 그대로
+    // [문장 틀 ({s} = 첫 단계), 사파리, 크롬(CriOS), 다른 브라우저, 자세히]
+    const TIP = {
+      ko: ['<b>주소창 없이 꽉 찬 화면</b>으로 하려면: {s} → <b>홈 화면에 추가</b> → 홈 화면의 <b>탐지견 킁킁</b> 아이콘으로 실행!', '사파리 <b>공유(⬆)</b> (안 보이면 주소창 옆 <b>⋯</b>)', '주소창 오른쪽 <b>공유(⬆)</b>', '<b>Safari</b>로 열고 → <b>공유(⬆)</b>', '자세히'],
+      en: ['To play <b>full screen without the address bar</b>: {s} → <b>Add to Home Screen</b> → start the game from the <b>탐지견 킁킁</b> icon on your home screen!', 'tap <b>Share (⬆)</b> in Safari (not there? tap <b>⋯</b> next to the address bar)', 'tap <b>Share (⬆)</b> on the right of the address bar', 'open this page in <b>Safari</b> → tap <b>Share (⬆)</b>', 'Details'],
+      zh: ['想要<b>没有地址栏的全屏画面</b>：{s} → <b>添加到主屏幕</b> → 点主屏幕上的 <b>탐지견 킁킁</b> 图标开始游戏！', '点 Safari 的<b>分享按钮 ⬆</b>（看不到就先点地址栏旁边的 <b>⋯</b>）', '点地址栏右边的<b>分享按钮 ⬆</b>', '用 <b>Safari</b> 打开本页 → 点<b>分享按钮 ⬆</b>', '详情'],
+      hi: ['<b>पता बार के बिना पूरी स्क्रीन</b> पर खेलने के लिए: {s} → <b>होम स्क्रीन में जोड़ें</b> → होम स्क्रीन पर बने <b>탐지견 킁킁</b> आइकन से गेम खोलें!', 'Safari में <b>शेयर (⬆)</b> दबाएँ (न दिखे तो पता बार के पास <b>⋯</b> दबाएँ)', 'पता बार के दाईं ओर <b>शेयर (⬆)</b> दबाएँ', 'यह पेज <b>Safari</b> में खोलें → <b>शेयर (⬆)</b> दबाएँ', 'विवरण'],
+      ar: ['للعب <b>بملء الشاشة ومن دون شريط العنوان</b>: {s} ← <b>إضافة إلى الشاشة الرئيسية</b> ← افتح اللعبة من أيقونة <b dir="ltr">탐지견 킁킁</b> على الشاشة الرئيسية!', 'اضغط <b>مشاركة (⬆)</b> في Safari (إن لم يظهر فاضغط <b>⋯</b> بجانب شريط العنوان)', 'اضغط <b>مشاركة (⬆)</b> يمين شريط العنوان', 'افتح الصفحة في <b>Safari</b> ← اضغط <b>مشاركة (⬆)</b>', 'التفاصيل'],
+      vi: ['Để chơi <b>toàn màn hình, không có thanh địa chỉ</b>: {s} → <b>Thêm vào MH chính</b> → mở trò chơi bằng biểu tượng <b>탐지견 킁킁</b> trên màn hình chính!', 'chạm <b>Chia sẻ (⬆)</b> trong Safari (không thấy thì chạm <b>⋯</b> cạnh thanh địa chỉ)', 'chạm <b>Chia sẻ (⬆)</b> bên phải thanh địa chỉ', 'mở trang này bằng <b>Safari</b> → chạm <b>Chia sẻ (⬆)</b>', 'Chi tiết'],
+      ja: ['<b>アドレスバーなしの全画面</b>で遊ぶには：{s} → <b>ホーム画面に追加</b> → ホーム画面の <b>탐지견 킁킁</b> アイコンから起動！', 'Safari の<b>共有ボタン ⬆</b>をタップ（見えないときはアドレスバー横の <b>⋯</b> から）', 'アドレスバー右の<b>共有ボタン ⬆</b>をタップ', '<b>Safari</b> でこのページを開く → <b>共有ボタン ⬆</b>をタップ', '詳しく'],
+      ru: ['Чтобы играть <b>на весь экран без адресной строки</b>: {s} → <b>«На экран „Домой“»</b> → запускай игру значком <b>탐지견 킁킁</b> на главном экране!', 'нажми <b>«Поделиться» (⬆)</b> в Safari (не видно? сначала нажми <b>⋯</b> рядом с адресной строкой)', 'нажми <b>«Поделиться» (⬆)</b> справа от адресной строки', 'открой игру в <b>Safari</b> → нажми <b>«Поделиться» (⬆)</b>', 'Подробнее'],
+    };
+    const tipFill = () => { const L = TIP[lang] ? lang : 'en', T = TIP[L]; tip.lang = L; tip.dir = L === 'ar' ? 'rtl' : 'ltr'; tip.innerHTML = '📲 ' + T[0].replace('{s}', T[other ? 3 : chrome ? 2 : 1]) + ' <u>' + T[4] + '</u>'; };
+    tip.classList.add('notr'); tipFill(); EV.on('lang', tipFill, 'iosTip'); // notr: 화면 자동 번역이 건드리지 않게 (언어가 바뀌면 여기서 다시 쓴다)
     tip.onclick = () => alert('📲 아이폰에서 주소창·버튼 없이 게임하는 방법\n\n아이폰은 사파리·크롬 모두 웹사이트가 주소창을 숨길 수 없게 막혀 있어요. 대신 홈 화면 아이콘으로 열면 앱처럼 꽉 찬 화면이 돼요.\n\n1. ' + (chrome ? '주소창 오른쪽 공유(⬆) 버튼' : '공유(⬆) 버튼 — 안 보이면 주소창 옆 ⋯ → 공유') + '\n2. 아래로 내려 [홈 화면에 추가]\n3. [웹 앱으로 열기]가 보이면 켜 두고 [추가]\n4. 홈 화면에 생긴 🐕 탐지견 킁킁 아이콘을 눌러 실행\n\n한 번만 해 두면 다음부터는 아이콘만 누르면 돼요!');
   } }
 $('btnStart').disabled = false; $('btnStart').textContent = '▶ PLAY';
@@ -9314,18 +9333,26 @@ for (const b of document.querySelectorAll('#topbar button:not(#tbMenu)')) b.addE
 { let tapT = 0;
   // 터치 탭이 click으로 이어지지 않는 기기(전체화면 전환·화면 갱신 중 탭 유실)를 위해 손을 뗄 때 바로 누른다 — 상단바와 클리어·승리 화면 버튼
   const TAP = '#topbar button, #mmFold, #mmToggle, #mmwrap, #clear button, #win button';
-  let down = null, tapEl = null;
+  // ghost: 게임이 이미 대신 눌러 준 손가락. 그 손가락에서 뒤따라 오는 브라우저 click 은, 그 사이 화면이 바뀌어 다른 버튼(클리어 화면 [맵 선택] 자리에 온 허브 [아이디 변경] 등) 위에 떨어져도 버린다
+  let down = null, tapEl = null, ghost = null;
   document.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' && ghost && ghost.up) ghost = null; // 새 손가락이 닿았다: 앞 손가락의 click 은 이미 지나갔다
     // 메뉴·지도 버튼은 손가락이 닿는 순간 누른다: iOS가 터치를 취소(pointercancel)해도 놓치지 않게
     const quick = e.pointerType === 'touch' && e.target.closest && !e.target.closest('#info') && e.target.closest('#topbar button, #mmFold, #mmToggle, #mmwrap');
-    if (quick) { e.preventDefault(); e.stopPropagation(); down = null; tapT = performance.now(); tapEl = quick; quick.click(); return; }
+    if (quick) { e.preventDefault(); e.stopPropagation(); down = null; tapT = performance.now(); tapEl = quick; ghost = { id: e.pointerId, x: e.clientX, y: e.clientY, t: tapT, up: false }; quick.click(); ghost.t = tapT = performance.now(); return; }
     tapEl = null;
     down = e.pointerType === 'touch' ? { x: e.clientX, y: e.clientY, b: e.target.closest && e.target.closest(TAP) } : null;
   }, true);
-  document.addEventListener('pointerup', e => { if (e.pointerType !== 'touch') return; const b = e.target.closest && e.target.closest(TAP); if (!b || b.disabled || !down || down.b !== b || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 14) return; e.preventDefault(); tapT = performance.now(); tapEl = b; b.click(); }, true);
+  document.addEventListener('pointerup', e => { if (e.pointerType !== 'touch') return;
+    if (ghost && !ghost.up && ghost.id === e.pointerId) { ghost.up = true; ghost.x = e.clientX; ghost.y = e.clientY; ghost.t = performance.now(); } // 닿는 순간 누른 버튼: 뒤따르는 click 은 손을 뗀 자리·시각에 온다
+    const b = e.target.closest && e.target.closest(TAP); if (!b || b.disabled || !down || down.b !== b || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 14) return; e.preventDefault(); tapT = performance.now(); tapEl = b; ghost = { id: e.pointerId, x: e.clientX, y: e.clientY, t: tapT, up: true }; b.click(); if (ghost) ghost.t = tapT = performance.now(); }, true); // 창은 게임의 click 처리(화면 바꾸기)가 끝난 뒤부터 잰다
+  document.addEventListener('pointercancel', e => { if (ghost && ghost.id === e.pointerId) ghost = null; }, true); // 터치가 취소되면 click 도 오지 않는다
+  // 그 손가락의 touchend 기본 동작을 막으면 브라우저가 뒤따르는 mouse·click 을 아예 만들지 않는다 (아래 click 거르기는 이것이 통하지 않는 기기용)
+  document.addEventListener('touchend', e => { if (!ghost || !e.cancelable || performance.now() - ghost.t > 500) return; for (const t of e.changedTouches) if (Math.hypot(t.clientX - ghost.x, t.clientY - ghost.y) < 50) { e.preventDefault(); return; } }, { capture: true, passive: false });
   // 화면이 느리면 손가락을 뗀 뒤 click이 0.6초보다 늦게 와서 메뉴가 열렸다 바로 닫힌다: 방금 누른 그 버튼에 오는 click은 한 번 더 버린다
   document.addEventListener('click', e => {
     if (!e.isTrusted) return;
+    if (ghost && performance.now() - ghost.t < 2500 && Math.hypot(e.clientX - ghost.x, e.clientY - ghost.y) < 50) { ghost = null; tapEl = null; e.stopPropagation(); e.preventDefault(); return; }
     // 손가락 한 번에 click은 한 번만 온다: 그 사이 메뉴가 움직여 옆 버튼(🔊 위의 🗺 등) 위에 떨어져도 버린다
     if (tapEl && performance.now() - tapT < 2500 && (tapEl.contains(e.target) || (e.target.closest && e.target.closest(TAP)))) { tapEl = null; e.stopPropagation(); e.preventDefault(); return; }
     if (performance.now() - tapT < 600 && e.target.closest && e.target.closest(TAP)) { e.stopPropagation(); e.preventDefault(); }
