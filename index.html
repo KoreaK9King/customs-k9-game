@@ -1087,7 +1087,7 @@ const mr = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(rnd() * a.length)];
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const BUILD = '20261208-0309';
+const BUILD = '20261214-1200';
 // 새 버전이 올라왔으면(휴대폰 캐시 포함) 자동으로 새로 불러온다 · 작은 version.json 만 확인한다 (BUILD 를 바꾸면 version.json 의 build 도 같은 값으로!)
 // 처음 화면·접속 화면·맵 고르기 화면에서만 새로 불러온다 (일시정지한 판·작전 중·입력 중이면 기다린다)
 window.__checkUpdate = async (quiet) => { try {
@@ -13758,6 +13758,11 @@ globalThis.W3 ??= {};
     { id: 'tag5', s: 'tag', p: 20000, c: 0x90a4ae, w: 'c_silver' }, { id: 'tag6', s: 'tag', p: 50000, c: 0xb8860b, w: 'c_gold' },
     { id: 'fx1', s: 'fx', p: 4000, c: 0xffeb3b, w: 'c_yellow' }, { id: 'fx2', s: 'fx', p: 4000, c: 0x66bb6a, w: 'c_green' }, { id: 'fx3', s: 'fx', p: 10000, c: 0xf48fb1, w: 'c_pink' }, { id: 'fx4', s: 'fx', p: 25000, c: 0xab47bc, w: 'c_purple' }, { id: 'fx5', s: 'fx', p: 60000, c: 0xffd700, w: 'c_gold' },
     { id: 'e1', s: 'tag', p: 0, e: 1, c: 0xffc107, w: 'i_gtag', ic: '🏷', how: 'earn_e1' }, { id: 'e4', s: 'hi', p: 0, e: 1, c: 0xd4af37, m: 'medal', w: 'i_medal', ic: '🏅', how: 'earn_e4' },
+    // [XM1] 크리스마스 (뒤에만 붙인다 · own 비트 44~52 · hd10 은 건너뛴다: 0 으로 끝나는 id 는 칸 기본으로 읽힌다 · hd11 = 머리 장식 10번째 = 글자 'a')
+    { id: 'hd7', s: 'hd', p: 5000, c: 0xd32f2f, m: 'santa', w: 'i_santa', ic: '🎅' }, { id: 'hd8', s: 'hd', p: 5000, c: 0x8d6e63, m: 'antler', w: 'i_antler', ic: '🦌' },
+    { id: 'hd9', s: 'hd', p: 8000, c: 0x2e7d32, m: 'tree', w: 'i_tree', ic: '🎄' }, { id: 'hd11', s: 'hd', p: 8000, c: 0x43a047, m: 'elf', w: 'i_elf', ic: '🧝' },
+    { id: 'vst8', s: 'vst', p: 6000, c: 0xc62828, b: 0xffffff, w: 'i_svest' }, { id: 'vst9', s: 'vst', p: 6000, c: 0x2e7d32, b: 0xd4af37, w: 'i_tvest' }, { id: 'fx6', s: 'fx', p: 4000, c: 0x29b6f6, w: 'i_snow' },
+    { id: 'hi7', s: 'hi', p: 8000, c: 0xc62828, m: 'sack', w: 'i_sack', ic: '🎁' }, { id: 'hi8', s: 'hi', p: 5000, c: 0xd32f2f, m: 'scarf', w: 'i_scarf', ic: '🧣' },
   ];
   const SLOTS = ['col', 'vst', 'hd', 'lsh', 'hi', 'tag', 'fx'];
   const DEF = { col: 0xc0392b, vst: 0x1f4e8c, band: 0xf4c542, lsh: 0xd63031, tag: 0x1b2b3c, fx: 0xffffff };   // 오늘 모습 (설계 §2.1)
@@ -13989,18 +13994,24 @@ globalThis.W3 ??= {};
     const C = { col: hex(col ? col.c : DEF.col), vst: hex(vst && vst.c != null ? vst.c : DEF.vst), band: hex(vst && vst.b != null ? vst.b : DEF.band), lsh: hex(lsh ? lsh.c : DEF.lsh), tag: hex(tg ? tg.c : DEF.tag), fx: fx ? hex(fx.c) : '#ffffff', fx2: fx ? hex(fx.c) : '#7fd3ff' };
     let s = '<svg class="w3svg" viewBox="0 0 170 120" aria-hidden="true"><ellipse cx="88" cy="110" rx="80" ry="6" fill="rgba(27,43,60,.13)"/>';
     if (hi && hi.m === 'pack') s += '<rect x="13" y="43" width="12" height="24" rx="3" fill="' + hex(hi.c) + '"/>';
+    if (hi && hi.m === 'sack') s += '<circle cx="15" cy="53" r="10.5" fill="' + hex(hi.c) + '"/><path d="M11.5 37.5 L15 41.8 L18.5 37.5 Z" fill="' + hex(hi.c) + '"/><path d="M11 42.6 H19" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>';   // [XM1] 등 뒤 선물 자루
     s += '<rect x="24" y="72" width="7" height="34" rx="3" fill="#24384f"/><rect x="35" y="72" width="7" height="34" rx="3" fill="#24384f"/><rect x="21" y="40" width="24" height="35" rx="7" fill="#1f3b5c"/>' +
       '<circle cx="33" cy="29" r="10" fill="#f2c9a0"/><path d="M22 27 Q33 13 44 27 Z" fill="#1f3b5c"/><path d="M42 47 L57 61" stroke="#1f3b5c" stroke-width="6" stroke-linecap="round"/>';
     if (hi) { const c = hex(hi.c); s += ({ armband: '<path d="M46 50 L51 55" stroke="' + c + '" stroke-width="8"/>', badge: '<circle cx="28" cy="50" r="4.5" fill="' + c + '" stroke="#fff" stroke-width="1.2"/>', radio: '<rect x="35" y="45" width="7" height="11" rx="1.5" fill="' + c + '"/><path d="M40 45 V37" stroke="' + c + '" stroke-width="1.6"/>',
       pack: '<path d="M25 42 L29 66" stroke="' + c + '" stroke-width="2.5"/>', whistle: '<path d="M27 40 L33 53 L39 40" fill="none" stroke="' + c + '" stroke-width="1.3"/><rect x="30.5" y="52" width="6" height="4" rx="1" fill="' + c + '"/>', epaulet: '<rect x="20" y="39" width="9" height="4.5" rx="1" fill="' + c + '"/><rect x="37" y="39" width="9" height="4.5" rx="1" fill="' + c + '"/>',
-      medal: '<path d="M30 41 L33 50 L36 41" fill="#c62828"/><circle cx="33" cy="53" r="4.5" fill="' + c + '" stroke="#8d6e00" stroke-width=".8"/>' })[hi.m] || ''; }
+      medal: '<path d="M30 41 L33 50 L36 41" fill="#c62828"/><circle cx="33" cy="53" r="4.5" fill="' + c + '" stroke="#8d6e00" stroke-width=".8"/>',
+      sack: '<path d="M24 42 L41 66" stroke="#efebe9" stroke-width="2.2" stroke-linecap="round"/>', scarf: '<rect x="22.5" y="37.5" width="21" height="5.5" rx="2.7" fill="' + c + '"/><rect x="34.5" y="40" width="5" height="15" rx="1.5" fill="' + c + '"/><rect x="34.5" y="51.5" width="5" height="2.2" fill="#fff"/>' })[hi.m] || ''; }
     s += '<path d="M57 61 Q89 86 120 66" fill="none" stroke="' + C.lsh + '" stroke-width="2.6"/>' +
       '<path d="M69 72 Q59 60 63 51" stroke="#a87b45" stroke-width="5" fill="none" stroke-linecap="round"/>' + [76, 86, 104, 114].map(x => '<rect x="' + x + '" y="82" width="7" height="24" rx="3" fill="#a87b45"/>').join('') +
       '<ellipse cx="96" cy="78" rx="30" ry="13" fill="#c8a26a"/><rect x="74" y="67" width="44" height="22" rx="7" fill="' + C.vst + '"/><rect x="86" y="67" width="4.5" height="22" fill="' + C.band + '"/><rect x="101" y="67" width="4.5" height="22" fill="' + C.band + '"/>' +
       '<circle cx="128" cy="58" r="12" fill="#c8a26a"/><ellipse cx="141" cy="62" rx="8" ry="5" fill="#dcbc8a"/><circle cx="148" cy="61" r="2.2" fill="#222"/><circle cx="131" cy="54" r="1.8" fill="#222"/><path d="M120 50 Q113 60 121 66 Z" fill="#8d6238"/>' +
       '<path d="M116 63 Q120 73 129 70" stroke="' + C.col + '" stroke-width="5" fill="none" stroke-linecap="round"/>';
     if (hd) { const c = hex(hd.c); s += ({ bandana: '<path d="M116 53 Q128 39 140 53 Z" fill="' + c + '"/><path d="M118 53 L112 58 L117 59 Z" fill="' + c + '"/>', goggles: '<path d="M118 50 H142" stroke="#263238" stroke-width="2"/><circle cx="130" cy="50" r="4.2" fill="#b3e5fc" stroke="' + c + '" stroke-width="2.4"/><circle cx="138.5" cy="51" r="4.2" fill="#b3e5fc" stroke="' + c + '" stroke-width="2.4"/>',
-      cap: '<path d="M117 51 Q128 36 139 51 Z" fill="' + c + '"/><rect x="134" y="48.5" width="13" height="3.4" rx="1.7" fill="' + c + '"/>', ribbon: '<path d="M124 37 l2.4 5 5.4.6-4 3.7 1.1 5.3-4.9-2.7-4.9 2.7 1.1-5.3-4-3.7 5.4-.6z" fill="' + c + '" stroke="#8d6e00" stroke-width=".7"/>' })[hd.m] || ''; }
+      cap: '<path d="M117 51 Q128 36 139 51 Z" fill="' + c + '"/><rect x="134" y="48.5" width="13" height="3.4" rx="1.7" fill="' + c + '"/>', ribbon: '<path d="M124 37 l2.4 5 5.4.6-4 3.7 1.1 5.3-4.9-2.7-4.9 2.7 1.1-5.3-4-3.7 5.4-.6z" fill="' + c + '" stroke="#8d6e00" stroke-width=".7"/>',
+      santa: '<path d="M122.5 50.5 Q124.5 38 131.5 35 Q138.5 39 139.5 50.5 Z" fill="' + c + '"/><path d="M131.5 35 Q140 30.5 145 36.5" fill="none" stroke="' + c + '" stroke-width="4.5" stroke-linecap="round"/><circle cx="146" cy="38.5" r="3.2" fill="#fff" stroke="#b0bec5" stroke-width=".8"/><rect x="122" y="47.5" width="18.5" height="5" rx="2.5" fill="#fff"/>',   // [XM1] 이름표(x 76~120)에 안 닿게 오른쪽으로: 빨간 몸통 · 흰 테 · 흰 방울
+      antler: '<path d="M124 52 Q132 41.5 140.5 52" fill="none" stroke="#c62828" stroke-width="2.6"/>' + ['#8d6e63', '#d9a45b'].map((q, j) => '<path d="M128 46 L124.8 30 M127.4 42.6 L124.6 41.4 M126.4 37.8 L123.4 34.2 M125.5 33.6 L128.8 30.2 M136 46 L139.2 30 M136.6 42.6 L139.4 41.4 M137.6 37.8 L140.6 34.2 M138.5 33.6 L135.2 30.2" fill="none" stroke="' + q + '" stroke-width="' + (j ? 2.6 : 4.2) + '" stroke-linecap="round"/>').join('') + [[124.8, 30], [124.6, 41.4], [123.4, 34.2], [128.8, 30.2], [139.2, 30], [139.4, 41.4], [140.6, 34.2], [135.2, 30.2]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="1.35" fill="#fff3e0"/>').join(''),
+      tree: '<path d="M122.5 50 L139.5 50 L131 41 Z M124.5 44.5 L137.5 44.5 L131 36.5 Z M126.5 39 L135.5 39 L131 32 Z" fill="' + c + '"/><path d="M131 24.6 l1.2 2.5 2.7.3-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.3z" fill="#ffd54f" stroke="#8d6e00" stroke-width=".5"/>' + [[126, 48, '#e53935'], [135.5, 47.5, '#ffd54f'], [129, 42.6, '#fff'], [133.6, 42.2, '#e53935'], [131, 37.6, '#ffd54f']].map(([x, y, f]) => '<circle cx="' + x + '" cy="' + y + '" r="1.45" fill="' + f + '"/>').join(''),
+      elf: '<path d="M122.5 50 L139.5 50 L143.5 24.5 Z" fill="' + c + '"/><rect x="122" y="47.5" width="18.5" height="4.2" rx="1.5" fill="#c62828"/><circle cx="143.5" cy="24.5" r="2.7" fill="#ffd54f" stroke="#8d6e00" stroke-width=".6"/>' })[hd.m] || ''; }
     s += '<path d="M154 55 q5 6 0 12" stroke="' + C.fx + '" stroke-width="2.4" fill="none"/><path d="M159 51 q8 10 0 20" stroke="' + C.fx2 + '" stroke-width="2.4" fill="none"/>' +
       '<rect x="76" y="37" width="44" height="13" rx="4" fill="' + C.tag + '" stroke="rgba(0,0,0,.35)"/><text x="98" y="46.6" font-size="8" text-anchor="middle" fill="#fff" font-family="Jua,sans-serif">' + esc(String(typeof dogName === 'string' ? dogName : '').slice(0, 10)) + '</text></svg>';
     return s; };
@@ -14031,7 +14042,10 @@ globalThis.W3 ??= {};
     '<div class="w3help">' + esc(T('sup_help')) + '</div><div class="w3help">' + esc(T('sup_where')) + '</div><div class="w3help">' + esc(T('sup_price', { a: W3.kitPrice('easy'), b: W3.kitPrice('normal'), c: W3.kitPrice('hard') })) + '</div>';
   // renderShop 맨 앞에서 부른다: 업그레이드가 아닌 탭이면 그 탭을 그리고 true (원래 업그레이드 화면은 그리지 않음)
   W3.shopTab = () => { if (tab === 'up' || !wallet || !playerId) return false; const el = $('shop');
-    el.innerHTML = tabBar() + '<div class="w3pane notr" dir="' + qdir() + '">' + (tab === 'cos' ? cosTab() : tab === 'mer' ? merTab() : supTab()) + '</div>'; return true; };
+    const keep = tab === 'cos' && el.querySelector('.w3cos') ? [...el.querySelectorAll('.w3chips')].map(r => r.scrollLeft) : null;   // [XM1] 꾸미기 탭을 다시 그릴 때 (칸 누르기 · 사기 · 입기) 줄마다 옆 스크롤 자리를 지킨다
+    el.innerHTML = tabBar() + '<div class="w3pane notr" dir="' + qdir() + '">' + (tab === 'cos' ? cosTab() : tab === 'mer' ? merTab() : supTab()) + '</div>';
+    if (keep) { const rs = el.querySelectorAll('.w3chips'); if (rs.length === keep.length) rs.forEach((r, i) => { r.scrollLeft = keep[i]; }); }   // 패널을 새로 열거나 다른 탭에서 오면 처음부터 (저장하지 않음)
+    return true; };
   // renderShop 끝에서 부른다: 업그레이드 화면 위에 탭 줄을 붙인다 (+ 실력자 안내)
   W3.shopBar = () => { const el = $('shop'); if (!el || !playerId) return; el.insertAdjacentHTML('afterbegin', tabBar());
     try { if (typeof W3.vet === 'function' && W3.vet() && diffMode !== 'easy') el.querySelector('.w3tabs').insertAdjacentHTML('afterend', '<div class="w3help notr" dir="' + qdir() + '">' + esc(T('vet_note')) + '</div>'); } catch { } };
@@ -14095,6 +14109,16 @@ globalThis.W3 ??= {};
     i_epa: ['금빛 견장', 'Gold epaulettes', '金色肩章', 'सुनहरे कंधे के बिल्ले', 'كتّافات ذهبية', 'Cầu vai vàng kim', '金の肩章', 'Золотые погоны'],
     i_gtag: ['금빛 단속 이름표', 'Gold patrol name tag', '金色执勤名牌', 'सुनहरी गश्त नाम पट्टी', 'بطاقة اسم ذهبية للدورية', 'Bảng tên tuần tra vàng', '金のパトロール名札', 'Золотая рамка патруля'],
     i_medal: ['공로 메달', 'Merit medal', '功劳奖章', 'सम्मान पदक', 'ميدالية التقدير', 'Huy chương công trạng', '功労メダル', 'Медаль за заслуги'],
+    // [XM1] 크리스마스 꾸미기 이름 (ko en zh hi ar vi ja ru)
+    i_santa: ['산타 모자', 'Santa hat', '圣诞帽', 'सांता टोपी', 'قبعة سانتا', 'Mũ ông già Noel', 'サンタのぼうし', 'Шапка Санты'],
+    i_antler: ['사슴 뿔 머리띠', 'Antler headband', '鹿角发箍', 'हिरन के सींग वाला हेडबैंड', 'طوق بقرون الأيل', 'Bờm sừng hươu', 'シカのツノのカチューシャ', 'Ободок с оленьими рогами'],
+    i_tree: ['꼬마 트리 모자', 'Little tree hat', '小圣诞树帽', 'छोटे पेड़ वाली टोपी', 'قبعة الشجرة الصغيرة', 'Mũ cây thông nhỏ', 'ミニツリーのぼうし', 'Шапка-ёлочка'],
+    i_elf: ['요정 모자', 'Elf hat', '精灵帽', 'परी टोपी', 'قبعة القزم', 'Mũ chú lùn', '妖精のぼうし', 'Шапка эльфа'],
+    i_svest: ['산타 조끼', 'Santa vest', '圣诞老人背心', 'सांता जैकेट', 'سترة سانتا', 'Áo gi-lê ông già Noel', 'サンタのベスト', 'Жилет Санты'],
+    i_tvest: ['트리 조끼', 'Tree vest', '圣诞树背心', 'पेड़ वाली जैकेट', 'سترة الشجرة', 'Áo gi-lê cây thông', 'ツリーのベスト', 'Ёлочный жилет'],
+    i_snow: ['눈꽃', 'Snowflake', '雪花', 'हिमकण', 'ندفة ثلج', 'Bông tuyết', '雪の結晶', 'Снежинка'],
+    i_sack: ['선물 자루', 'Gift sack', '礼物袋', 'उपहार की थैली', 'كيس الهدايا', 'Túi quà', 'プレゼントのふくろ', 'Мешок с подарками'],
+    i_scarf: ['빨간 목도리', 'Red scarf', '红围巾', 'लाल मफ़लर', 'وشاح أحمر', 'Khăn len đỏ', '赤いマフラー', 'Красный шарф'],
     ask: ['{name} · 🪙{p} — 살까요?', '{name} · 🪙{p} — Buy it?', '{name} · 🪙{p} — 要买吗？', '{name} · 🪙{p} — खरीदें?', '{name} · 🪙{p} — هل تشتريه؟', '{name} · 🪙{p} — Mua nhé?', '{name} · 🪙{p} — 買いますか？', '{name} · 🪙{p} — Купить?'],
     buy: ['🪙 살게요', '🪙 Buy', '🪙 购买', '🪙 खरीदें', '🪙 شراء', '🪙 Mua', '🪙 買う', '🪙 Купить'],
     cancel: ['취소', 'Cancel', '取消', 'रद्द करें', 'إلغاء', 'Hủy', 'やめる', 'Отмена'],
@@ -14257,6 +14281,20 @@ globalThis.W3 ??= {};
       case 'whistle': for (const sd of [-1, 1]) A(k.box(.012, .17, .012), 0x37474f, sd * .045, 1.41, .168, 1, 1, 1, 0, 0, sd * .45); A(k.cyl(.022, .022, .085, 6), c, 0, 1.32, .19, 1, 1, 1, 0, 0, P / 2); break;
       case 'epaulet': for (const sd of [-1, 1]) { A(k.box(.2, .045, .22), c, sd * .34, 1.555, 0); A(k.box(.2, .02, .02), c, sd * .34, 1.53, .11); } break;
       case 'medal': A(k.box(.06, .09, .015), 0xc62828, -.11, 1.37, .172); A(k.cyl(.045, .045, .018, 8), c, -.11, 1.29, .178, 1, 1, 1, P / 2); break;
+      // [XM1] 크리스마스: 머리 장식 (개 머리 기준 · 높이 .5 아래 · 이름표에 닿지 않게) · 핸들러 소품 (몸 기준)
+      case 'santa': A(k.tor(.18, .055, 12), 0xffffff, 0, .17, -.01, 1, 1, 1.05, P / 2); A(k.cyl(.095, .17, .14), c, 0, .24, -.01); A(k.ball(.095), c, 0, .31, -.01);   // 흰 테 · 빨간 몸통 · 옆으로 꺾인 끝 · 흰 방울
+        A(k.cone(.095, .22), c, .09, .37, -.01, 1, 1, 1, 0, 0, -1.05); A(k.lo(.06), 0xffffff, .185, .42, -.01); break;
+      case 'antler': { for (let i = 0; i < 7; i++) { const f = (30 + 20 * i) * P / 180; A(k.box(.075, .03, .045), 0xc62828, .215 * Math.cos(f), .03 + .215 * Math.sin(f), -.07, 1, 1, 1, 0, 0, f + P / 2); }   // 빨간 머리띠 (상자 7개) · 굵은 장난감 뿔 둘: 밝은 황갈색 줄기 + 가지 셋 + 크림색 끝
+        const rod = (p, q, r1, r0, col, n) => { const d = [0, 1, 2].map(j => q[j] - p[j]); A(k.cyl(r1, r0, Math.hypot(...d), n), col, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, 1, 1, 1, Math.atan2(d[2], d[1]), 0, Math.atan2(-d[0], Math.hypot(d[1], d[2]))); };   // p → q 막대
+        for (const sd of [-1, 1]) { const b = [sd * .12, .19, -.08], t = [sd * .27, .445, -.2]; rod(b, t, .05, .06, 0xd9a45b, 6); A(k.bit(.05), 0xfff3e0, ...t);   // 줄기: 머리띠에서 바깥 · 뒤 · 위로 (끝 |x| .27 · y .445)
+          for (const [u, dx, dy, dz, l] of [[.25, .2, .35, .9, .13], [.55, .3, .7, .65, .13], [.75, -.6, .6, -.2, .1]]) { const m = Math.hypot(dx, dy, dz), p = b.map((v, j) => v + (t[j] - v) * u), q = [p[0] + sd * dx / m * l, p[1] + dy / m * l, p[2] + dz / m * l];
+            rod(p, q, .032, .036, 0xd9a45b, 5); A(k.dot(.036), 0xfff3e0, ...q); } } break; }   // 가지: 아래 둘은 앞 · 위로, 맨 위 하나는 안쪽 위로 = 옆에서도 앞에서도 Y자 갈래 뿔
+      case 'tree': A(k.cone(.175, .13), c, 0, .235, -.01); A(k.cone(.135, .11), c, 0, .315, -.01); A(k.cone(.09, .09), c, 0, .38, -.01); A(k.lo(.057), 0xffd740, 0, .44, -.01);   // 초록 세 층 · 큰 노란 방울 (꼭대기)
+        for (const [a, y, R, q] of [[0, .19, .15, 0xe53935], [120, .19, .15, 0xffd54f], [240, .19, .15, 0xffffff], [60, .285, .105, 0xffffff], [180, .285, .105, 0xe53935], [300, .285, .105, 0xffd54f]]) A(k.bit(.037), q, R * Math.sin(a * P / 180), y, -.01 + R * Math.cos(a * P / 180)); break;   // 큰 색 방울 여섯 (빨강 · 노랑 · 하양)
+      case 'elf': A(k.tor(.165, .045, 12), 0xc62828, 0, .175, -.01, 1, 1, 1.05, P / 2 - .55); A(k.cone(.165, .32), c, 0, .326, -.094, 1, 1, 1, -.55); A(k.lo(.036), 0xffd54f, 0, .462, -.177); break;   // 빨간 띠 · 뒤로 누운 뾰족 모자 · 노란 방울
+      case 'sack': A(k.ball(.22), c, 0, 1.19, -.27, 1, 1.12, .55); A(k.cyl(.05, .09, .08), c, 0, 1.44, -.27); A(k.tor(.06, .025, 8), 0xffffff, 0, 1.45, -.27, 1, 1, 1, P / 2); A(k.cone(.085, .09, 6), c, 0, 1.52, -.27, 1, 1, 1, P);   // 등에 둥근 자루 · 흰 끈
+        for (const sd of [-1, 1]) A(k.box(.04, .36, .02), 0xefebe9, sd * .13, 1.25, .16, 1, 1, 1, -.12); break;
+      case 'scarf': A(k.tor(.165, .05, 12), c, 0, 1.5, 0, 1, 1, .85, P / 2); A(k.box(.08, .22, .03), c, .07, 1.38, .165, 1, 1, 1, -.1, 0, .1); A(k.box(.084, .035, .034), 0xffffff, .078, 1.295, .174, 1, 1, 1, -.1, 0, .1); break;   // 목에 한 바퀴 · 가슴에 늘어진 끝
       default: return null;
     }
     const g = R.buildParts()[0]; if (g) { g.userData.keep = true; geoCache[key] = g; } return g || null;
@@ -14270,7 +14308,7 @@ globalThis.W3 ??= {};
     else { m.geometry = geo; m.material = RIG.material(); }
     const old = !host.skin;                                                         // 예전 모델(상자 몸): 조금 안쪽으로
     if (w === 'dog') m.position.set(0, old ? -.03 : 0, old ? -.06 : 0);
-    else m.position.set(0, 0, (old ? -.03 : 0) + (!old && (handlerJob === 'police' || handlerJob === 'soldier') && it.m !== 'armband' && it.m !== 'pack' && it.m !== 'epaulet' ? .04 : 0));
+    else m.position.set(0, 0, (old ? -.03 : 0) + (!old && (handlerJob === 'police' || handlerJob === 'soldier') && it.m !== 'armband' && it.m !== 'pack' && it.m !== 'sack' && it.m !== 'epaulet' ? .04 : 0));   // [XM1] 자루 = 배낭처럼 등 · 목도리 = 가슴 물건처럼 앞으로
     par.add(m);
   };
   const leashCol = L => { try { const it = cosById(L && L.lsh); leash.material.color.set(it && it.c != null ? it.c : 0xd63031); } catch (e) { console.error(e); } };
